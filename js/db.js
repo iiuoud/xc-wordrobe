@@ -1,0 +1,154 @@
+// ===== IndexedDB 封装 =====
+const DB_NAME = 'wardrobe';
+const DB_VERSION = 2;
+let db;
+
+// ---------- 打开数据库 ----------
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      // items store
+      if (!d.objectStoreNames.contains('items')) {
+        const itemsStore = d.createObjectStore('items', { keyPath: 'id' });
+        itemsStore.createIndex('type', 'type', { unique: false });
+        itemsStore.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+      // outfits store
+      if (!d.objectStoreNames.contains('outfits')) {
+        const outfitsStore = d.createObjectStore('outfits', { keyPath: 'id' });
+        outfitsStore.createIndex('type', 'type', { unique: false });
+        outfitsStore.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+      // types store
+      if (!d.objectStoreNames.contains('types')) {
+        const typesStore = d.createObjectStore('types', { keyPath: 'name' });
+        typesStore.createIndex('scope', 'scope', { unique: false });
+        typesStore.createIndex('sortOrder', 'sortOrder', { unique: false });
+      }
+    };
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ---------- 通用 CRUD ----------
+function put(storeName, item) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(item);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function getAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function getByIndex(storeName, indexName, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).index(indexName).getAll(value);
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function remove(storeName, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function getOne(storeName, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ---------- 批量写入（在同一事务中完成） ----------
+function putAll(storeName, items) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    for (const item of items) {
+      store.put(item);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ---------- 批量删除 ----------
+function removeAll(storeName, ids) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    for (const id of ids) {
+      store.delete(id);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ---------- 按 scope 获取 types（按 sortOrder 排序） ----------
+async function getTypesByScope(scope) {
+  const all = await getAll('types');
+  return all
+    .filter((t) => t.scope === scope)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+// ---------- 首次使用：写入预设 Type ----------
+async function initDefaultTypes() {
+  const existing = await getAll('types');
+  if (existing.length === 0) {
+    const defaults = [
+      { name: '上衣', scope: 'item', sortOrder: 1 },
+      { name: '裤子', scope: 'item', sortOrder: 2 },
+      { name: '鞋子', scope: 'item', sortOrder: 3 },
+    ];
+    await putAll('types', defaults);
+  }
+}
+
+// ---------- 获取某 Type 下的 items（按 createdAt 倒序） ----------
+async function getItemsByType(typeName) {
+  const items = await getByIndex('items', 'type', typeName);
+  return items.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+// ---------- 获取某 Type 下的 outfits ----------
+async function getOutfitsByType(typeName) {
+  const outfits = await getByIndex('outfits', 'type', typeName);
+  return outfits.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export {
+  openDB,
+  put,
+  getAll,
+  getOne,
+  getByIndex,
+  remove,
+  putAll,
+  removeAll,
+  getTypesByScope,
+  getItemsByType,
+  getOutfitsByType,
+  initDefaultTypes,
+};

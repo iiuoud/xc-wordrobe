@@ -1,0 +1,288 @@
+// ===== 设置页组件 =====
+import { getAll, putAll, removeAll } from '../db.js';
+import { estimateStorage } from '../utils.js';
+
+function renderStats(stats) {
+  const rows = [
+    ['衣服件数', `${stats.items} 件`],
+    ['搭配套数', `${stats.outfits} 套`],
+    ['分类数量', `${stats.types} 个`],
+  ];
+  if (stats.storage) rows.push(['已用存储', stats.storage.usageFormatted]);
+
+  return `
+    <div class="detail-hero">
+      <div class="block block-strong inset">
+        <p class="detail-hero-title">本地数据中心</p>
+        <p class="detail-hero-text">查看当前统计，随时导出备份或从 ZIP 恢复数据。</p>
+      </div>
+    </div>
+    <div class="app-section">
+      <div class="block-title">数据统计</div>
+      <div class="card">
+        <div class="card-content card-content-padding">
+          <div class="list simple-list app-stat-list">
+            <ul>
+              ${rows.map(([label, value]) => `
+                <li>
+                  <div class="item-content">
+                    <div class="item-inner">
+                      <div class="item-title">${label}</div>
+                      <div class="item-after">${value}</div>
+                    </div>
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="app-section">
+      <div class="block-title">数据管理</div>
+      <div class="card">
+        <div class="card-content card-content-padding">
+          <div class="app-action-stack">
+            <button class="button button-fill button-large js-export-data">
+              <i class="f7-icons" style="font-size:18px; margin-right:6px;">square_arrow_up</i>导出数据 (ZIP)
+            </button>
+            <button class="button button-fill button-tonal button-large color-green js-import-data">
+              <i class="f7-icons" style="font-size:18px; margin-right:6px;">square_arrow_down</i>导入数据 (ZIP)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="app-section">
+      <div class="block-title">关于</div>
+      <div class="card">
+        <div class="card-content card-content-padding app-about">
+          <p>衣橱 v1.0</p>
+          <p>纯本地存储 · 零服务器 · 完全离线可用</p>
+          <p style="margin-top:8px;">数据存储在您的设备上，<br>建议定期导出备份。</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export default function createSettingsPage() {
+  return {
+    content: `
+      <div class="page" data-name="settings-page">
+        <div class="navbar">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner">
+            <div class="title">设置</div>
+          </div>
+        </div>
+        <div class="page-content"></div>
+      </div>
+    `,
+    on: {
+      pageInit(event, page) {
+        const pageEl = page.el;
+        const pageContentEl = pageEl.querySelector('.page-content');
+        const importInput = document.getElementById('importInput');
+
+        async function loadStats() {
+          const items = await getAll('items');
+          const outfits = await getAll('outfits');
+          const types = await getAll('types');
+          const storage = await estimateStorage();
+          pageContentEl.innerHTML = renderStats({
+            items: items.length,
+            outfits: outfits.length,
+            types: types.length,
+            storage,
+          });
+        }
+
+        async function doExport() {
+          const items = await getAll('items');
+          const outfits = await getAll('outfits');
+          const types = await getAll('types');
+          if (!items.length && !outfits.length) {
+            window.app.toast.show({ text: '没有可导出的数据', position: 'center' });
+            return;
+          }
+          window.app.toast.show({ text: '正在打包…', position: 'center' });
+          try {
+            const zip = new JSZip();
+            const itemMeta = [];
+            const outfitMeta = [];
+
+            for (const item of items) {
+              const file = `images/${item.id}.jpg`;
+              zip.file(file, await item.image.arrayBuffer());
+              itemMeta.push({ id: item.id, type: item.type, createdAt: item.createdAt, file });
+            }
+
+            for (const outfit of outfits) {
+              const file = `images/${outfit.id}.jpg`;
+              zip.file(file, await outfit.image.arrayBuffer());
+              outfitMeta.push({ id: outfit.id, type: outfit.type, createdAt: outfit.createdAt, file });
+            }
+
+            zip.file('data.json', JSON.stringify({
+              version: 1,
+              exportedAt: Date.now(),
+              types: types.map((type) => ({ name: type.name, scope: type.scope, sortOrder: type.sortOrder })),
+              items: itemMeta,
+              outfits: outfitMeta,
+            }));
+
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `wardrobe-export-${Date.now()}.zip`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            window.app.toast.show({ text: `已导出 ${items.length} 件`, position: 'center' });
+          } catch (error) {
+            console.error('[settings] 导出失败:', error);
+            window.app.toast.show({ text: '导出失败', position: 'center' });
+          }
+        }
+
+        async function processImport(data, zip, mode) {
+          window.app.toast.show({ text: '正在导入…', position: 'center' });
+          try {
+            if (mode === 'overwrite') {
+              const existingItems = await getAll('items');
+              const existingOutfits = await getAll('outfits');
+              const existingTypes = await getAll('types');
+              if (existingItems.length) await removeAll('items', existingItems.map((item) => item.id));
+              if (existingOutfits.length) await removeAll('outfits', existingOutfits.map((outfit) => outfit.id));
+              if (existingTypes.length) await removeAll('types', existingTypes.map((type) => type.name));
+            }
+
+            const existingItemIds = new Set((await getAll('items')).map((item) => item.id));
+            const existingOutfitIds = new Set((await getAll('outfits')).map((item) => item.id));
+            const existingTypeNames = new Set((await getAll('types')).map((type) => type.name));
+            let importedItems = 0;
+            let importedOutfits = 0;
+            let skipped = 0;
+
+            if (data.types?.length) {
+              const nextTypes = data.types.filter((type) => !existingTypeNames.has(type.name));
+              if (nextTypes.length) await putAll('types', nextTypes);
+            }
+
+            if (data.items?.length) {
+              const nextItems = [];
+              for (const meta of data.items) {
+                if (mode === 'merge' && existingItemIds.has(meta.id)) {
+                  skipped += 1;
+                  continue;
+                }
+                const file = zip.file(meta.file);
+                if (!file) continue;
+                nextItems.push({
+                  id: meta.id,
+                  type: meta.type || '',
+                  createdAt: meta.createdAt || Date.now(),
+                  image: new Blob([await file.async('arraybuffer')], { type: 'image/jpeg' }),
+                });
+                importedItems += 1;
+              }
+              if (nextItems.length) await putAll('items', nextItems);
+            }
+
+            if (data.outfits?.length) {
+              const nextOutfits = [];
+              for (const meta of data.outfits) {
+                if (mode === 'merge' && existingOutfitIds.has(meta.id)) {
+                  skipped += 1;
+                  continue;
+                }
+                const file = zip.file(meta.file);
+                if (!file) continue;
+                nextOutfits.push({
+                  id: meta.id,
+                  type: meta.type || '',
+                  createdAt: meta.createdAt || Date.now(),
+                  image: new Blob([await file.async('arraybuffer')], { type: 'image/jpeg' }),
+                });
+                importedOutfits += 1;
+              }
+              if (nextOutfits.length) await putAll('outfits', nextOutfits);
+            }
+
+            let message = `已导入 ${importedItems} 件新衣服，${importedOutfits} 套新搭配`;
+            if (skipped) message += `（${skipped} 条已跳过）`;
+            if (!importedItems && !importedOutfits && mode === 'merge') message = '所有数据已存在';
+            window.app.toast.show({ text: message, position: 'center' });
+            loadStats();
+          } catch (error) {
+            console.error('[settings] 导入失败:', error);
+            window.app.toast.show({ text: '导入失败', position: 'center' });
+          }
+        }
+
+        async function doImport(file) {
+          try {
+            const zip = await JSZip.loadAsync(file);
+            const manifest = zip.file('data.json');
+            if (!manifest) {
+              window.app.toast.show({ text: '无效文件', position: 'center' });
+              return;
+            }
+            const data = JSON.parse(await manifest.async('string'));
+            if (!(data.items?.length || data.outfits?.length)) {
+              window.app.toast.show({ text: '没有数据', position: 'center' });
+              return;
+            }
+            window.app.actions.create({
+              buttons: [
+                { text: '覆盖导入', bold: true, onClick: () => processImport(data, zip, 'overwrite') },
+                { text: '拼接导入', onClick: () => processImport(data, zip, 'merge') },
+                { text: '取消', color: 'red' },
+              ],
+            }).open();
+          } catch (error) {
+            console.error('[settings] ZIP 解析失败:', error);
+            window.app.toast.show({ text: '导入失败', position: 'center' });
+          }
+        }
+
+        function handleClick(event) {
+          if (event.target.closest('.js-export-data')) {
+            doExport();
+            return;
+          }
+          if (event.target.closest('.js-import-data') && importInput) {
+            importInput.click();
+          }
+        }
+
+        function handleImportChange(event) {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) doImport(file);
+        }
+
+        pageEl.__settingsClickHandler = handleClick;
+        pageEl.addEventListener('click', handleClick);
+        if (importInput) {
+          pageEl.__settingsImportHandler = handleImportChange;
+          importInput.addEventListener('change', handleImportChange);
+        }
+
+        loadStats();
+      },
+      pageBeforeRemove(event, page) {
+        const importInput = document.getElementById('importInput');
+        page.el.removeEventListener('click', page.el.__settingsClickHandler);
+        if (importInput && page.el.__settingsImportHandler) {
+          importInput.removeEventListener('change', page.el.__settingsImportHandler);
+        }
+        page.el.__settingsClickHandler = null;
+        page.el.__settingsImportHandler = null;
+      },
+    },
+  };
+}

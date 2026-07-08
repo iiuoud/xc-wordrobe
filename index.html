@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="ios">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="衣橱">
+  <meta name="theme-color" content="#f5f5f7">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>衣橱</title>
+
+  <link rel="stylesheet" href="lib/f7-bundle.css">
+  <link rel="stylesheet" href="lib/framework7-icons.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <div class="views tabs">
+
+      <!-- Tab 1: 衣橱 -->
+      <div id="view-wardrobe" class="view view-main tab tab-active"></div>
+
+      <!-- Tab 2: 搭配（占位，P2 实现） -->
+      <div id="view-outfit" class="view tab"></div>
+
+      <!-- Tab 3: 设置 -->
+      <div id="view-settings" class="view tab"></div>
+
+      <!-- 底部 Tab 导航 -->
+      <div class="toolbar toolbar-bottom tabbar tabbar-labels">
+        <div class="toolbar-inner">
+          <a data-tab="#view-wardrobe" class="tab-link tab-link-active">
+            <i class="f7-icons">tray_full</i>
+            <span class="tabbar-label">衣橱</span>
+          </a>
+          <a data-tab="#view-outfit" class="tab-link tab-link-disabled">
+            <i class="f7-icons">square_on_square</i>
+            <span class="tabbar-label">搭配</span>
+          </a>
+          <a data-tab="#view-settings" class="tab-link">
+            <i class="f7-icons">gearshape</i>
+            <span class="tabbar-label">设置</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 隐藏的文件输入 -->
+    <input type="file" id="photoInput" accept="image/*" multiple hidden>
+    <input type="file" id="importInput" accept=".zip,application/zip" hidden>
+  </div>
+
+  <script src="lib/framework7/framework7-bundle.js"></script>
+  <script src="lib/jszip.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

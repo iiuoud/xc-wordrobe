@@ -1,0 +1,326 @@
+/* ===== 衣橱 App 全局辅助样式 =====
+   不覆盖 Framework7 原生样式，仅补充布局/组件 */
+
+/* 主题色 */
+:root {
+  --f7-theme-color: #3b82f6;
+  --f7-theme-color-rgb: 59, 130, 246;
+  --app-surface-soft: #f7f8fa;
+  --app-border-soft: #e6e9ef;
+  --app-text-muted: #6b7280;
+}
+
+.page-content {
+  background: linear-gradient(180deg, #f7f8fa 0%, #f2f4f7 100%);
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+
+.toolbar.tabbar {
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+.navbar .navbar-bg {
+  background: rgba(247, 248, 250, 0.94);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.ios .navbar,
+.ios .navbar-inner {
+  --f7-navbar-bg-color: rgba(247, 248, 250, 0.94);
+}
+
+.app-empty {
+  margin: 16px;
+}
+
+.app-empty .block-strong {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.app-empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef3ff;
+  color: var(--f7-theme-color);
+  font-size: 28px;
+}
+
+.app-empty-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.app-empty-text {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wardrobe-page-head {
+  margin: 12px 16px 8px;
+}
+
+.wardrobe-page-head .block-strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.wardrobe-page-title {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1d1d1f;
+}
+
+.wardrobe-page-subtitle {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+
+.wardrobe-card {
+  margin: 0 16px 12px;
+  overflow: hidden;
+  border: 1px solid var(--app-border-soft);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.wardrobe-card .card-header {
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 12px;
+  padding-bottom: 10px;
+}
+
+.wardrobe-card-meta {
+  min-width: 0;
+}
+
+.wardrobe-card-title {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.wardrobe-card-count {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 12px;
+}
+
+.wardrobe-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.js-wardrobe-navbar-right .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wardrobe-collapse-link {
+  font-size: 13px;
+  color: var(--app-text-muted);
+}
+
+/* Type 卡片内横向滚动 */
+.type-card-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0;
+  -webkit-overflow-scrolling: touch;
+}
+.type-card-scroll::-webkit-scrollbar { display: none; }
+
+/* 1:1 缩略图 */
+.wardrobe-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+
+.type-card-thumb {
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.8);
+}
+
+.wardrobe-card-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 4px;
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+
+/* 详情页两列网格 */
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 16px;
+}
+
+.detail-grid-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e5e5ea;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+}
+.detail-grid-item img {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+
+/* 编辑模式选择圈 */
+.select-overlay {
+  position: absolute; top: 6px; right: 6px;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+}
+.detail-grid-item.selected .select-overlay {
+  background: var(--f7-theme-color);
+  border-color: var(--f7-theme-color);
+}
+
+/* 排序按钮 */
+.sort-btns {
+  display: flex; flex-direction: column; gap: 2px; margin-left: 8px;
+}
+.sort-btns a {
+  width: 32px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; background: #f3f4f6; color: #1d1d1f;
+  font-size: 14px; text-decoration: none;
+}
+.sort-btns a.disabled {
+  opacity: 0.3; pointer-events: none;
+}
+
+/* 空状态 */
+.empty-state {
+  text-align: center; padding: 60px 20px; color: #8e8e93; font-size: 14px;
+}
+.empty-state .empty-icon { font-size: 48px; color: #c7c7cc; margin-bottom: 12px; }
+
+/* 图片容器占位 */
+.img-placeholder { background: #e5e5ea; }
+
+.app-section {
+  margin: 16px;
+}
+
+.app-section .block-title,
+.app-section.block-title {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.app-action-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.app-stat-list .item-after {
+  color: #1d1d1f;
+  font-weight: 600;
+}
+
+.app-about {
+  text-align: center;
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+
+.detail-action-panel {
+  margin: 12px 16px 16px;
+}
+
+.detail-action-panel .block-strong {
+  display: grid;
+  gap: 12px;
+}
+
+.detail-action-hint {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.detail-hero {
+  margin: 12px 16px 8px;
+}
+
+.detail-hero .block-strong {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.detail-hero-title {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.detail-hero-text {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+
+.page .list.inset,
+.page .card {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+.fab {
+  bottom: calc(16px + 56px + env(safe-area-inset-bottom)) !important;
+}
+
+/* 搭配编辑器画布（P2） */
+.outfit-canvas {
+  aspect-ratio: 3 / 4;
+  background: #f0f0f0;
+  background-image:
+    linear-gradient(45deg, #e5e5ea 25%, transparent 25%),
+    linear-gradient(-45deg, #e5e5ea 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e5ea 75%),
+    linear-gradient(-45deg, transparent 75%, #e5e5ea 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}

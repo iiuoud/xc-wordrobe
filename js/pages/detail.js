@@ -1,0 +1,379 @@
+// ===== 详情页组件 =====
+import { put, remove, removeAll, getTypesByScope, getItemsByType, getOne } from '../db.js';
+import { compressImage, generateId, createObjectURL, revokeAllObjectURLs } from '../utils.js';
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderEmpty(icon, text) {
+  return `
+    <div class="app-empty">
+      <div class="block block-strong inset">
+        <div class="app-empty-icon"><i class="f7-icons">${icon}</i></div>
+        <p class="app-empty-title">还没有内容</p>
+        <p class="app-empty-text">${text}</p>
+      </div>
+    </div>
+  `;
+}
+
+function renderItemsGrid(items, options = {}) {
+  const { selectable = false, selectedItems = new Set(), clickable = false } = options;
+  return `
+    <div class="detail-grid">
+      ${items.map((item, index) => `
+        <div
+          class="detail-grid-item${selectable && selectedItems.has(item.id) ? ' selected' : ''}${clickable ? ' js-open-photo' : ''}${selectable ? ' js-toggle-select' : ''}"
+          data-id="${escapeHtml(item.id)}"
+          data-index="${index}"
+        >
+          <img src="${createObjectURL(item.image)}" alt="">
+          ${selectable ? `<div class="select-overlay">${selectedItems.has(item.id) ? '<i class="f7-icons" style="font-size:14px;">checkmark_alt</i>' : ''}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+export default function createDetailPage(routeTo) {
+  const { type, mode } = routeTo.params;
+
+  return {
+    content: `
+      <div class="page" data-name="detail-page">
+        <div class="navbar">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner">
+            <div class="left"><a class="link back js-back"><i class="icon icon-back"></i></a></div>
+            <div class="title js-title"></div>
+            <div class="right js-right"></div>
+          </div>
+        </div>
+        <div class="page-content"></div>
+      </div>
+    `,
+    on: {
+      async pageInit(event, page) {
+        const pageEl = page.el;
+        const pageContentEl = pageEl.querySelector('.page-content');
+        const titleEl = pageEl.querySelector('.js-title');
+        const rightEl = pageEl.querySelector('.js-right');
+        const router = page.route?.router || page.router;
+        const photoInput = document.getElementById('photoInput');
+
+        let addStep = mode === 'add' ? 0 : 1;
+        let currentType = type === '_' ? null : type;
+        let items = [];
+        let types = [];
+        let selectedItems = new Set();
+
+        async function loadTypes() {
+          types = await getTypesByScope('item');
+        }
+
+        async function loadItems(typeName) {
+          items = typeName ? await getItemsByType(typeName) : [];
+        }
+
+        async function syncData() {
+          await loadTypes();
+          if (currentType) {
+            await loadItems(currentType);
+          }
+        }
+
+        async function refreshCurrentItems() {
+          await loadItems(currentType);
+          selectedItems = new Set();
+        }
+
+        async function saveTypeName(newName) {
+          if (!newName || newName === currentType) return;
+          const duplicateType = await getOne('types', newName);
+          if (duplicateType) {
+            window.app.toast.show({ text: '分类名称已存在', position: 'center' });
+            return;
+          }
+          const oldType = await getOne('types', currentType);
+          if (oldType) {
+            await remove('types', currentType);
+            await put('types', { name: newName, scope: oldType.scope, sortOrder: oldType.sortOrder });
+          }
+          const currentItems = await getItemsByType(currentType);
+          for (const item of currentItems) {
+            item.type = newName;
+            await put('items', item);
+          }
+          currentType = newName;
+          await refreshCurrentItems();
+        }
+
+        async function handlePhotos(fileList) {
+          if (!currentType || !fileList.length) return;
+          window.app.toast.show({ text: `处理 ${fileList.length} 张…`, position: 'center' });
+          for (const file of fileList) {
+            try {
+              const blob = await compressImage(file);
+              await put('items', {
+                id: generateId(),
+                type: currentType,
+                createdAt: Date.now(),
+                image: blob,
+              });
+            } catch (error) {
+              console.error('[detail] 图片处理失败:', error);
+            }
+          }
+          window.app.toast.show({ text: `已添加 ${fileList.length} 张`, position: 'center' });
+          await refreshCurrentItems();
+          render();
+        }
+
+        function openPhoto(index) {
+          if (!items.length) return;
+          window.app.photoBrowser.create({
+            photos: items.map((item) => createObjectURL(item.image)),
+            type: 'popup',
+            theme: 'dark',
+          }).open(index);
+        }
+
+        function renderAddTypeSelector() {
+          titleEl.textContent = '新增衣服';
+          rightEl.innerHTML = '';
+          pageContentEl.innerHTML = `
+            <div class="detail-hero">
+              <div class="block block-strong inset">
+                <p class="detail-hero-title">选择分类</p>
+                <p class="detail-hero-text">先确定单品归属，再连续拍照或从相册批量加入。</p>
+              </div>
+            </div>
+            <div class="block-title">选择分类</div>
+            <div class="list inset">
+              <ul>
+                ${types.map((itemType) => `
+                  <li>
+                    <a class="item-link item-content js-pick-type" data-type="${escapeHtml(itemType.name)}">
+                      <div class="item-inner"><div class="item-title">${escapeHtml(itemType.name)}</div></div>
+                    </a>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+            <div class="detail-action-panel">
+              <div class="block block-strong inset">
+                <div class="app-action-stack">
+                  <a class="button button-fill button-tonal js-create-type">新建分类</a>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderAddMode() {
+          titleEl.textContent = `${currentType || ''}${items.length ? ` (${items.length})` : ''}`;
+          rightEl.innerHTML = '';
+          pageContentEl.innerHTML = `
+            ${items.length > 0 ? renderItemsGrid(items) : renderEmpty('camera', '暂无衣服<br>点击下方按钮开始添加')}
+            <div class="detail-action-panel">
+              <div class="block block-strong inset">
+                <p class="detail-action-hint">当前分类下的新照片会自动保存到本地数据库。</p>
+                <div class="app-action-stack">
+                  <button class="button button-large button-fill js-add-photo">拍照 / 从相册选图</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function renderViewMode() {
+          titleEl.textContent = `${currentType}${items.length ? ` (${items.length})` : ''}`;
+          rightEl.innerHTML = '<a class="link js-enter-edit">编辑</a>';
+          pageContentEl.innerHTML = items.length > 0
+            ? renderItemsGrid(items, { clickable: true })
+            : renderEmpty('photo', '当前分类还没有衣服<br>点右上角「编辑」继续添加');
+        }
+
+        function renderEditMode() {
+          titleEl.textContent = `${currentType}${items.length ? ` (${items.length})` : ''}`;
+          rightEl.innerHTML = '<a class="link js-done-edit">完成</a>';
+          pageContentEl.innerHTML = `
+            <div class="list inset">
+              <ul>
+                <li>
+                  <a class="item-link item-content js-rename-type">
+                    <div class="item-inner">
+                      <div class="item-title">分类名称</div>
+                      <div class="item-after">${escapeHtml(currentType)}</div>
+                    </div>
+                  </a>
+                </li>
+              </ul>
+            </div>
+            ${items.length > 0 ? renderItemsGrid(items, { selectable: true, selectedItems }) : renderEmpty('photo', '暂无衣服')}
+            <div class="detail-action-panel">
+              <div class="block block-strong inset">
+                <p class="detail-action-hint">编辑模式下的新增、重命名和删除都会即时保存；返回或点完成都会回到浏览模式。</p>
+                <div class="app-action-stack">
+                  <button class="button button-fill js-add-photo">拍照添加</button>
+                  <button class="button button-fill color-red ${selectedItems.size === 0 ? 'button-disabled' : ''} js-delete-selected">删除所选 (${selectedItems.size})</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        function render() {
+          revokeAllObjectURLs();
+          if (mode === 'add' && addStep === 0) {
+            renderAddTypeSelector();
+            return;
+          }
+          if (mode === 'edit') {
+            renderEditMode();
+            return;
+          }
+          if (mode === 'view') {
+            renderViewMode();
+            return;
+          }
+          renderAddMode();
+        }
+
+        async function handleClick(event) {
+          if (event.target.closest('.js-back')) {
+            event.preventDefault();
+            if (mode === 'edit') {
+              router.navigate(`/detail/${currentType}/view/`, { reloadCurrent: true, ignoreCache: true });
+            } else {
+              router.back();
+            }
+            return;
+          }
+
+          const pickType = event.target.closest('.js-pick-type');
+          if (pickType) {
+            currentType = pickType.dataset.type;
+            addStep = 1;
+            await loadItems(currentType);
+            render();
+            return;
+          }
+
+          if (event.target.closest('.js-create-type')) {
+            window.app.dialog.prompt('新分类名称', async (name) => {
+              const nextName = name?.trim();
+              if (!nextName) return;
+              if (types.find((itemType) => itemType.name === nextName)) {
+                window.app.toast.show({ text: '已存在', position: 'center' });
+                return;
+              }
+              await put('types', { name: nextName, scope: 'item', sortOrder: types.length + 1 });
+              await loadTypes();
+              currentType = nextName;
+              addStep = 1;
+              await loadItems(currentType);
+              render();
+            });
+            return;
+          }
+
+          if (event.target.closest('.js-add-photo')) {
+            if (photoInput) photoInput.click();
+            return;
+          }
+
+          if (event.target.closest('.js-enter-edit')) {
+            event.preventDefault();
+            router.navigate(`/detail/${currentType}/edit/`, { reloadCurrent: true, ignoreCache: true });
+            return;
+          }
+
+          if (event.target.closest('.js-done-edit')) {
+            event.preventDefault();
+            router.navigate(`/detail/${currentType}/view/`, { reloadCurrent: true, ignoreCache: true });
+            return;
+          }
+
+          if (event.target.closest('.js-rename-type')) {
+            window.app.dialog.prompt('修改分类名称', currentType, async (name) => {
+              const nextName = name?.trim();
+              if (!nextName) return;
+              await saveTypeName(nextName);
+              render();
+            });
+            return;
+          }
+
+          const toggleSelect = event.target.closest('.js-toggle-select');
+          if (toggleSelect) {
+            const id = toggleSelect.dataset.id;
+            if (selectedItems.has(id)) selectedItems.delete(id);
+            else selectedItems.add(id);
+            render();
+            return;
+          }
+
+          if (event.target.closest('.js-delete-selected')) {
+            if (selectedItems.size === 0) return;
+            window.app.dialog.confirm(`确定删除 ${selectedItems.size} 件？不可撤销。`, '确认删除', async () => {
+              await removeAll('items', Array.from(selectedItems));
+              window.app.toast.show({ text: '已删除', position: 'center' });
+              await refreshCurrentItems();
+              render();
+            });
+            return;
+          }
+
+          const openPhotoTrigger = event.target.closest('.js-open-photo');
+          if (openPhotoTrigger) {
+            openPhoto(Number(openPhotoTrigger.dataset.index));
+          }
+        }
+
+        async function initData() {
+          await syncData();
+          render();
+        }
+
+        function handleInputChange(event) {
+          const files = Array.from(event.target.files || []);
+          event.target.value = '';
+          handlePhotos(files);
+        }
+
+        pageEl.__detailClickHandler = handleClick;
+        pageEl.__detailRefresh = async () => {
+          await syncData();
+          render();
+        };
+        pageEl.addEventListener('click', handleClick);
+        if (photoInput) photoInput.addEventListener('change', handleInputChange);
+        pageEl.__detailPhotoChange = handleInputChange;
+
+        initData();
+      },
+      pageAfterIn(event, page) {
+        if (page.el.__detailRefresh) page.el.__detailRefresh();
+      },
+      pageBeforeRemove(event, page) {
+        const pageEl = page.el;
+        const photoInput = document.getElementById('photoInput');
+        pageEl.removeEventListener('click', pageEl.__detailClickHandler);
+        if (photoInput && pageEl.__detailPhotoChange) {
+          photoInput.removeEventListener('change', pageEl.__detailPhotoChange);
+        }
+        revokeAllObjectURLs();
+        pageEl.__detailClickHandler = null;
+        pageEl.__detailPhotoChange = null;
+        pageEl.__detailRefresh = null;
+      },
+    },
+  };
+}
