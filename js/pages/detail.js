@@ -1,6 +1,7 @@
 // ===== 详情页组件 =====
 import { put, removeAll, getTypesByScope, getItemsByType, getType, putType, removeType } from '../db.js';
-import { compressImage, generateId, createObjectURL, revokeAllObjectURLs, showToast } from '../utils.js';
+import { generateId, createObjectURL, revokeAllObjectURLs, showToast } from '../utils.js';
+import { prepareImages } from '../image-prep.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -136,25 +137,28 @@ export default function createDetailPage(routeTo) {
 
         async function handlePhotos(fileList) {
           if (!currentType || !fileList.length) return;
+          const preparedImages = await prepareImages(fileList, {
+            aspectRatio: 1,
+            outputWidth: 1200,
+            title: '调整单品图片',
+          });
+          if (!preparedImages.length) return;
+
           window.app.preloader.show();
           try {
-            for (const file of fileList) {
-              try {
-                const blob = await compressImage(file);
-                await put('items', {
-                  id: generateId(),
-                  type: currentType,
-                  createdAt: Date.now(),
-                  image: blob,
-                });
-              } catch (error) {
-                console.error('[detail] 图片处理失败:', error);
-              }
+            for (const blob of preparedImages) {
+              await put('items', {
+                id: generateId(),
+                type: currentType,
+                createdAt: Date.now(),
+                image: blob,
+              });
             }
           } finally {
             window.app.preloader.hide();
           }
-          showToast(`已添加 ${fileList.length} 张`);
+
+          showToast(`已添加 ${preparedImages.length} 张`);
           await refreshCurrentItems();
           render();
         }
