@@ -3,6 +3,9 @@ const Framework7 = window.Framework7;
 import { openDB, initDefaultTypes } from './js/db.js';
 import createWardrobePage from './js/pages/wardrobe-main.js';
 import createDetailPage from './js/pages/detail.js';
+import createOutfitMainPage from './js/pages/outfit-main.js';
+import createOutfitEditorPage from './js/pages/outfit-editor.js';
+import createOutfitDetailPage from './js/pages/outfit-detail.js';
 import createSettingsPage from './js/pages/settings.js';
 
 const app = new Framework7({
@@ -34,6 +37,32 @@ function createViews() {
     ],
   });
 
+  app.views.create('#view-outfit', {
+    routes: [
+      {
+        path: '/',
+        async({ resolve }) {
+          const page = createOutfitMainPage();
+          resolve({ content: page.content }, { on: page.on });
+        },
+      },
+      {
+        path: '/editor/',
+        async({ resolve }) {
+          const page = createOutfitEditorPage();
+          resolve({ content: page.content }, { on: page.on });
+        },
+      },
+      {
+        path: '/outfit/:type/:mode/',
+        async({ to, resolve }) {
+          const page = createOutfitDetailPage(to);
+          resolve({ content: page.content }, { on: page.on });
+        },
+      },
+    ],
+  });
+
   app.views.create('#view-settings', {
     routes: [
       {
@@ -46,14 +75,6 @@ function createViews() {
     ],
   });
 }
-
-// 搭配 tab 拦截
-app.on('tabShow', (tabEl) => {
-  if (tabEl.id === 'view-outfit') {
-    app.toast.show({ text: '搭配功能即将推出', position: 'center' });
-    setTimeout(() => app.tab.show('#view-wardrobe'), 100);
-  }
-});
 
 // DB 就绪后再创建 View，确保数据可用
 async function init() {

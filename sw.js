@@ -1,5 +1,5 @@
 // ===== Service Worker：缓存资源实现离线 =====
-const CACHE = 'wardrobe-v1';
+const CACHE = 'wardrobe-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   './manifest.json',
   './icon.png',
   './lib/jszip.min.js',
+  './lib/html2canvas.min.js',
+  './lib/moveable.min.js',
   './lib/framework7/framework7-bundle.js',
   './lib/f7-bundle.css',
   './lib/framework7-icons.css',
@@ -18,6 +20,9 @@ const ASSETS = [
   './js/utils.js',
   './js/pages/wardrobe-main.js',
   './js/pages/detail.js',
+  './js/pages/outfit-main.js',
+  './js/pages/outfit-editor.js',
+  './js/pages/outfit-detail.js',
   './js/pages/settings.js',
 ];
 

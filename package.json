@@ -1,6 +1,8 @@
 {
   "dependencies": {
     "framework7": "^9.1.1",
-    "framework7-icons": "^5.0.5"
+    "framework7-icons": "^5.0.5",
+    "html2canvas": "^1.4.1",
+    "moveable": "^0.53.0"
   }
 }

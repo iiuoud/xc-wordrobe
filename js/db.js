@@ -1,7 +1,18 @@
 // ===== IndexedDB 封装 =====
 const DB_NAME = 'wardrobe';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 let db;
+
+function makeTypeId(scope, name) {
+  return `${scope}::${name}`;
+}
+
+function normalizeTypeRecord(type) {
+  return {
+    ...type,
+    id: type.id || makeTypeId(type.scope, type.name),
+  };
+}
 
 // ---------- 打开数据库 ----------
 function openDB() {
@@ -9,6 +20,7 @@ function openDB() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (e) => {
       const d = e.target.result;
+      const tx = e.target.transaction;
       // items store
       if (!d.objectStoreNames.contains('items')) {
         const itemsStore = d.createObjectStore('items', { keyPath: 'id' });
@@ -23,9 +35,22 @@ function openDB() {
       }
       // types store
       if (!d.objectStoreNames.contains('types')) {
-        const typesStore = d.createObjectStore('types', { keyPath: 'name' });
+        const typesStore = d.createObjectStore('types', { keyPath: 'id' });
         typesStore.createIndex('scope', 'scope', { unique: false });
         typesStore.createIndex('sortOrder', 'sortOrder', { unique: false });
+      } else if (e.oldVersion < 3) {
+        const legacyStore = tx.objectStore('types');
+        const legacyGetAll = legacyStore.getAll();
+        legacyGetAll.onsuccess = () => {
+          const legacyTypes = (legacyGetAll.result || []).map(normalizeTypeRecord);
+          d.deleteObjectStore('types');
+          const typesStore = d.createObjectStore('types', { keyPath: 'id' });
+          typesStore.createIndex('scope', 'scope', { unique: false });
+          typesStore.createIndex('sortOrder', 'sortOrder', { unique: false });
+          legacyTypes.forEach((type) => {
+            typesStore.put(type);
+          });
+        };
       }
     };
     req.onsuccess = () => { db = req.result; resolve(db); };
@@ -37,7 +62,8 @@ function openDB() {
 function put(storeName, item) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, 'readwrite');
-    tx.objectStore(storeName).put(item);
+    const payload = storeName === 'types' ? normalizeTypeRecord(item) : item;
+    tx.objectStore(storeName).put(payload);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
@@ -85,7 +111,7 @@ function putAll(storeName, items) {
     const tx = db.transaction(storeName, 'readwrite');
     const store = tx.objectStore(storeName);
     for (const item of items) {
-      store.put(item);
+      store.put(storeName === 'types' ? normalizeTypeRecord(item) : item);
     }
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
@@ -107,10 +133,24 @@ function removeAll(storeName, ids) {
 
 // ---------- 按 scope 获取 types（按 sortOrder 排序） ----------
 async function getTypesByScope(scope) {
-  const all = await getAll('types');
-  return all
-    .filter((t) => t.scope === scope)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const scopedTypes = await getByIndex('types', 'scope', scope);
+  return scopedTypes.sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+async function getType(scope, name) {
+  return getOne('types', makeTypeId(scope, name));
+}
+
+async function putType(type) {
+  return put('types', type);
+}
+
+async function putTypes(types) {
+  return putAll('types', types);
+}
+
+async function removeType(scope, name) {
+  return remove('types', makeTypeId(scope, name));
 }
 
 // ---------- 首次使用：写入预设 Type ----------
@@ -147,8 +187,12 @@ export {
   remove,
   putAll,
   removeAll,
+  getType,
   getTypesByScope,
   getItemsByType,
   getOutfitsByType,
   initDefaultTypes,
+  putType,
+  putTypes,
+  removeType,
 };

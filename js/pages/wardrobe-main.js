@@ -1,5 +1,5 @@
 // ===== 衣橱主页组件 =====
-import { getTypesByScope, getItemsByType, putAll } from '../db.js';
+import { getTypesByScope, getItemsByType, putTypes } from '../db.js';
 import { createObjectURL, revokeAllObjectURLs } from '../utils.js';
 
 function escapeHtml(value) {
@@ -146,7 +146,7 @@ export default function createWardrobePage() {
           currentType.sortOrder = targetType.sortOrder;
           targetType.sortOrder = nextOrder;
 
-          await putAll('types', [
+          await putTypes([
             { name: currentType.name, scope: currentType.scope, sortOrder: currentType.sortOrder },
             { name: targetType.name, scope: targetType.scope, sortOrder: targetType.sortOrder },
           ]);
@@ -200,6 +200,12 @@ export default function createWardrobePage() {
         render();
       },
       pageAfterIn(event, page) {
+        if (page.el.__renderWardrobe) page.el.__renderWardrobe();
+      },
+      pageBeforeIn(event, page) {
+        if (page.el.__renderWardrobe) page.el.__renderWardrobe();
+      },
+      pageAfterBack(event, page) {
         if (page.el.__renderWardrobe) page.el.__renderWardrobe();
       },
       pageBeforeRemove(event, page) {

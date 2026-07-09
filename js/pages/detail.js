@@ -1,5 +1,5 @@
 // ===== 详情页组件 =====
-import { put, remove, removeAll, getTypesByScope, getItemsByType, getOne } from '../db.js';
+import { put, removeAll, getTypesByScope, getItemsByType, getType, putType, removeType } from '../db.js';
 import { compressImage, generateId, createObjectURL, revokeAllObjectURLs } from '../utils.js';
 
 function escapeHtml(value) {
@@ -11,13 +11,14 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function renderEmpty(icon, text) {
+function renderEmpty(icon, text, actions = '') {
   return `
     <div class="app-empty">
       <div class="block block-strong inset">
         <div class="app-empty-icon"><i class="f7-icons">${icon}</i></div>
         <p class="app-empty-title">还没有内容</p>
         <p class="app-empty-text">${text}</p>
+        ${actions}
       </div>
     </div>
   `;
@@ -95,15 +96,15 @@ export default function createDetailPage(routeTo) {
 
         async function saveTypeName(newName) {
           if (!newName || newName === currentType) return;
-          const duplicateType = await getOne('types', newName);
+          const duplicateType = await getType('item', newName);
           if (duplicateType) {
             window.app.toast.show({ text: '分类名称已存在', position: 'center' });
             return;
           }
-          const oldType = await getOne('types', currentType);
+          const oldType = await getType('item', currentType);
           if (oldType) {
-            await remove('types', currentType);
-            await put('types', { name: newName, scope: oldType.scope, sortOrder: oldType.sortOrder });
+            await removeType('item', currentType);
+            await putType({ name: newName, scope: oldType.scope, sortOrder: oldType.sortOrder });
           }
           const currentItems = await getItemsByType(currentType);
           for (const item of currentItems) {
@@ -112,6 +113,13 @@ export default function createDetailPage(routeTo) {
           }
           currentType = newName;
           await refreshCurrentItems();
+        }
+
+        async function deleteCurrentType() {
+          if (!currentType) return;
+          await removeType('item', currentType);
+          window.app.toast.show({ text: '分类已删除', position: 'center' });
+          router.back();
         }
 
         async function handlePhotos(fileList) {
@@ -197,7 +205,11 @@ export default function createDetailPage(routeTo) {
           rightEl.innerHTML = '<a class="link js-enter-edit">编辑</a>';
           pageContentEl.innerHTML = items.length > 0
             ? renderItemsGrid(items, { clickable: true })
-            : renderEmpty('photo', '当前分类还没有衣服<br>点右上角「编辑」继续添加');
+            : renderEmpty(
+              'photo',
+              '当前分类还没有衣服<br>点右上角「编辑」继续添加',
+              '<div class="app-action-stack" style="margin-top:16px;"><button class="button button-fill color-red js-delete-type">删除该分类</button></div>'
+            );
         }
 
         function renderEditMode() {
@@ -223,6 +235,7 @@ export default function createDetailPage(routeTo) {
                 <div class="app-action-stack">
                   <button class="button button-fill js-add-photo">拍照添加</button>
                   <button class="button button-fill color-red ${selectedItems.size === 0 ? 'button-disabled' : ''} js-delete-selected">删除所选 (${selectedItems.size})</button>
+                  ${items.length === 0 ? '<button class="button button-tonal color-red js-delete-type">删除该分类</button>' : ''}
                 </div>
               </div>
             </div>
@@ -274,7 +287,7 @@ export default function createDetailPage(routeTo) {
                 window.app.toast.show({ text: '已存在', position: 'center' });
                 return;
               }
-              await put('types', { name: nextName, scope: 'item', sortOrder: types.length + 1 });
+              await putType({ name: nextName, scope: 'item', sortOrder: types.length + 1 });
               await loadTypes();
               currentType = nextName;
               addStep = 1;
@@ -307,6 +320,13 @@ export default function createDetailPage(routeTo) {
               if (!nextName) return;
               await saveTypeName(nextName);
               render();
+            });
+            return;
+          }
+
+          if (event.target.closest('.js-delete-type')) {
+            window.app.dialog.confirm('确定删除这个空分类？删除后将无法在列表中继续使用。', '确认删除', async () => {
+              await deleteCurrentType();
             });
             return;
           }

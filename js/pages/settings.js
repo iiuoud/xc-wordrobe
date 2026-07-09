@@ -1,5 +1,5 @@
 // ===== 设置页组件 =====
-import { getAll, putAll, removeAll } from '../db.js';
+import { getAll, putAll, removeAll, putTypes } from '../db.js';
 import { estimateStorage } from '../utils.js';
 
 function renderStats(stats) {
@@ -157,19 +157,19 @@ export default function createSettingsPage() {
               const existingTypes = await getAll('types');
               if (existingItems.length) await removeAll('items', existingItems.map((item) => item.id));
               if (existingOutfits.length) await removeAll('outfits', existingOutfits.map((outfit) => outfit.id));
-              if (existingTypes.length) await removeAll('types', existingTypes.map((type) => type.name));
+              if (existingTypes.length) await removeAll('types', existingTypes.map((type) => type.id));
             }
 
             const existingItemIds = new Set((await getAll('items')).map((item) => item.id));
             const existingOutfitIds = new Set((await getAll('outfits')).map((item) => item.id));
-            const existingTypeNames = new Set((await getAll('types')).map((type) => type.name));
+            const existingTypeKeys = new Set((await getAll('types')).map((type) => `${type.scope}::${type.name}`));
             let importedItems = 0;
             let importedOutfits = 0;
             let skipped = 0;
 
             if (data.types?.length) {
-              const nextTypes = data.types.filter((type) => !existingTypeNames.has(type.name));
-              if (nextTypes.length) await putAll('types', nextTypes);
+              const nextTypes = data.types.filter((type) => !existingTypeKeys.has(`${type.scope}::${type.name}`));
+              if (nextTypes.length) await putTypes(nextTypes);
             }
 
             if (data.items?.length) {
