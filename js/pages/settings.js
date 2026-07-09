@@ -40,35 +40,35 @@ function renderStats(stats) {
   return `
     <div class="app-section">
       <div class="block-title">数据统计</div>
-      <div class="card">
-        <div class="card-content card-content-padding">
-          <div class="list simple-list app-stat-list">
-            <ul>
-              ${rows.map(([label, value]) => `
-                <li>
-                  <div class="item-content">
-                    <div class="item-inner">
-                      <div class="item-title">${label}</div>
-                      <div class="item-after">${value}</div>
-                    </div>
-                  </div>
-                </li>
-              `).join('')}
-            </ul>
-          </div>
-        </div>
+      <div class="list inset list-strong-ios list-dividers-ios media-list app-settings-list">
+        <ul>
+          ${rows.map(([label, value], index) => `
+            <li>
+              <div class="item-content">
+                <div class="item-media"><i class="f7-icons color-blue">${index === 0 ? 'tray_full' : index === 1 ? 'square_on_square' : index === 2 ? 'tag' : 'gearshape'}</i></div>
+                <div class="item-inner">
+                  <div class="item-title">${label}</div>
+                  <div class="item-after">${value}</div>
+                </div>
+              </div>
+            </li>
+          `).join('')}
+        </ul>
       </div>
     </div>
     <div class="app-section">
       <div class="block-title">数据管理</div>
-      <div class="card">
+      <div class="card app-action-card">
         <div class="card-content card-content-padding">
-          <div class="app-action-stack">
+          <p class="detail-action-hint">导出会打包衣橱、搭配和分类数据；导入支持覆盖和拼接两种模式。</p>
+          <div class="app-button-stack">
             <button class="button button-fill button-large js-export-data">
-              <i class="f7-icons" style="font-size:18px; margin-right:6px;">square_arrow_up</i>导出数据 (ZIP)
+              <i class="f7-icons app-button-icon">square_arrow_up</i>
+              <span>导出数据 (ZIP)</span>
             </button>
-            <button class="button button-fill button-tonal button-large color-green js-import-data">
-              <i class="f7-icons" style="font-size:18px; margin-right:6px;">square_arrow_down</i>导入数据 (ZIP)
+            <button class="button button-tonal button-large color-green js-import-data">
+              <i class="f7-icons app-button-icon">square_arrow_down</i>
+              <span>导入数据 (ZIP)</span>
             </button>
           </div>
         </div>
@@ -76,12 +76,27 @@ function renderStats(stats) {
     </div>
     <div class="app-section">
       <div class="block-title">关于</div>
-      <div class="card">
-        <div class="card-content card-content-padding app-about">
-          <p>衣橱 v1.0</p>
-          <p>纯本地存储 · 零服务器 · 完全离线可用</p>
-          <p style="margin-top:8px;">数据存储在您的设备上，<br>建议定期导出备份。</p>
-        </div>
+      <div class="list inset list-strong-ios list-dividers-ios media-list app-settings-list">
+        <ul>
+          <li>
+            <div class="item-content">
+              <div class="item-media"><i class="f7-icons color-blue">info_circle_fill</i></div>
+              <div class="item-inner">
+                <div class="item-title">衣橱 v1.0</div>
+                <div class="item-text">纯本地存储、零服务器、完全离线可用。</div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="item-content">
+              <div class="item-media"><i class="f7-icons color-orange">exclamationmark_circle_fill</i></div>
+              <div class="item-inner">
+                <div class="item-title">备份建议</div>
+                <div class="item-text">数据存储在当前设备上，建议定期导出 ZIP 备份。</div>
+              </div>
+            </div>
+          </li>
+        </ul>
       </div>
     </div>
   `;

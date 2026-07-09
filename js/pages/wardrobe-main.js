@@ -18,6 +18,12 @@ function renderEmptyState() {
         <div class="app-empty-icon"><i class="f7-icons">tray_full</i></div>
         <p class="app-empty-title">还没有衣服</p>
         <p class="app-empty-text">先从右上角新增开始，把你的常用单品整理进衣橱。</p>
+        <div class="app-button-stack app-empty-actions">
+          <button class="button button-fill button-large js-add-item">
+            <i class="f7-icons app-button-icon">plus</i>
+            <span>新增衣服</span>
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -45,23 +51,24 @@ function renderCards(types, typeItems, collapsedTypes, sortMode) {
       `;
 
     return `
-      <div class="card wardrobe-card">
-        <div class="card-header">
-          <div class="wardrobe-card-meta">
-            <p class="wardrobe-card-title">${escapeHtml(type.name)}</p>
-            <p class="wardrobe-card-count">${items.length} 件单品</p>
-          </div>
-          <div class="wardrobe-card-actions">
-            <a class="link wardrobe-collapse-link js-toggle-collapse" data-type="${escapeHtml(type.name)}">
-              ${isCollapsed ? '展开 ▼' : '收起 ▲'}
-            </a>
-            ${sortMode ? `
-              <div class="sort-btns">
-                <a class="js-move-up${type._sortFirst ? ' disabled' : ''}" data-type="${escapeHtml(type.name)}">▲</a>
-                <a class="js-move-down${type._sortLast ? ' disabled' : ''}" data-type="${escapeHtml(type.name)}">▼</a>
-              </div>
-            ` : ''}
-          </div>
+        <div class="card wardrobe-card">
+          <div class="card-header">
+            <div class="wardrobe-card-meta">
+              <p class="wardrobe-card-title">${escapeHtml(type.name)}</p>
+              <p class="wardrobe-card-count">${items.length} 件单品</p>
+            </div>
+            <div class="wardrobe-card-actions">
+              <a class="button button-small button-tonal wardrobe-collapse-button js-toggle-collapse" data-type="${escapeHtml(type.name)}">
+                <i class="f7-icons">${isCollapsed ? 'chevron_down' : 'chevron_up'}</i>
+                <span>${isCollapsed ? '展开' : '收起'}</span>
+              </a>
+              ${sortMode ? `
+                <div class="sort-btns">
+                  <a class="js-move-up${type._sortFirst ? ' disabled' : ''}" data-type="${escapeHtml(type.name)}"><i class="f7-icons">chevron_up</i></a>
+                  <a class="js-move-down${type._sortLast ? ' disabled' : ''}" data-type="${escapeHtml(type.name)}"><i class="f7-icons">chevron_down</i></a>
+                </div>
+              ` : ''}
+            </div>
         </div>
         <div class="card-content card-content-padding js-type-card" data-type="${escapeHtml(type.name)}">
           ${thumbs}
@@ -117,8 +124,8 @@ export default function createWardrobePage() {
           if (destroyed) return;
           pageEl.querySelector('.title').textContent = sortMode ? '排序' : '衣橱';
           pageEl.querySelector('.js-wardrobe-navbar-right').innerHTML = sortMode
-            ? '<a class="link js-toggle-sort"><i class="f7-icons">checkmark</i><span>完成</span></a>'
-            : '<a class="link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link js-add-item"><i class="f7-icons">plus</i></a>';
+            ? '<a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">checkmark</i></a>'
+            : '<a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-add-item"><i class="f7-icons">plus</i></a>';
           contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, typeItems, collapsedTypes, sortMode) : renderEmptyState();
         }
 

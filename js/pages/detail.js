@@ -43,6 +43,32 @@ function renderItemsGrid(items, options = {}) {
   `;
 }
 
+function renderActionButton({
+  action,
+  text,
+  icon,
+  color = '',
+  tonal = false,
+  outline = false,
+  disabled = false,
+}) {
+  const classNames = [
+    'button',
+    'button-large',
+    outline ? 'button-outline' : (tonal ? 'button-tonal' : 'button-fill'),
+    color ? `color-${color}` : '',
+    disabled ? 'button-disabled' : '',
+    action,
+  ].filter(Boolean).join(' ');
+
+  return `
+    <button class="${classNames}">
+      <i class="f7-icons app-button-icon">${icon}</i>
+      <span>${text}</span>
+    </button>
+  `;
+}
+
 export default function createDetailPage(routeTo) {
   const routeType = routeTo.params.type || '';
   const type = routeType.includes('%') ? decodeURIComponent(routeType) : routeType;
@@ -183,21 +209,27 @@ export default function createDetailPage(routeTo) {
               </div>
             </div>
             <div class="block-title">选择分类</div>
-            <div class="list inset">
+            <div class="list inset list-strong-ios list-dividers-ios">
               <ul>
                 ${types.map((itemType) => `
                   <li>
                     <a class="item-link item-content js-pick-type" data-type="${escapeHtml(itemType.name)}">
-                      <div class="item-inner"><div class="item-title">${escapeHtml(itemType.name)}</div></div>
+                      <div class="item-media"><i class="f7-icons color-blue">tag</i></div>
+                      <div class="item-inner">
+                        <div class="item-title">${escapeHtml(itemType.name)}</div>
+                        <div class="item-after"><i class="f7-icons">chevron_right</i></div>
+                      </div>
                     </a>
                   </li>
                 `).join('')}
               </ul>
             </div>
             <div class="detail-action-panel">
-              <div class="block block-strong inset">
-                <div class="app-action-stack">
-                  <a class="button button-fill button-tonal js-create-type">新建分类</a>
+              <div class="card app-action-card">
+                <div class="card-content card-content-padding">
+                  <div class="app-button-stack">
+                    ${renderActionButton({ action: 'js-create-type', text: '新建分类', icon: 'plus', tonal: true })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -210,10 +242,12 @@ export default function createDetailPage(routeTo) {
           pageContentEl.innerHTML = `
             ${items.length > 0 ? renderItemsGrid(items) : renderEmpty('camera', '暂无衣服<br>点击下方按钮开始添加')}
             <div class="detail-action-panel">
-              <div class="block block-strong inset">
-                <p class="detail-action-hint">当前分类下的新照片会自动保存到本地数据库。</p>
-                <div class="app-action-stack">
-                  <button class="button button-large button-fill js-add-photo">拍照 / 从相册选图</button>
+              <div class="card app-action-card">
+                <div class="card-content card-content-padding">
+                  <p class="detail-action-hint">当前分类下的新照片会自动保存到本地数据库。</p>
+                  <div class="app-button-stack">
+                    ${renderActionButton({ action: 'js-add-photo', text: '拍照 / 从相册选图', icon: 'camera_fill' })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -228,7 +262,9 @@ export default function createDetailPage(routeTo) {
             : renderEmpty(
               'photo',
               '当前分类还没有衣服<br>点右上角「编辑」继续添加',
-              '<div class="app-action-stack" style="margin-top:16px;"><button class="button button-fill color-red js-delete-type">删除该分类</button></div>'
+              `<div class="app-button-stack app-empty-actions">
+                ${renderActionButton({ action: 'js-delete-type', text: '删除该分类', icon: 'trash_fill', color: 'red', tonal: true })}
+              </div>`
             );
         }
 
@@ -236,10 +272,11 @@ export default function createDetailPage(routeTo) {
           titleEl.textContent = `${currentType}${items.length ? ` (${items.length})` : ''}`;
           rightEl.innerHTML = '<a class="link js-done-edit">完成</a>';
           pageContentEl.innerHTML = `
-            <div class="list inset">
+            <div class="list inset list-strong-ios list-dividers-ios media-list">
               <ul>
                 <li>
                   <a class="item-link item-content js-rename-type">
+                    <div class="item-media"><i class="f7-icons color-blue">pencil</i></div>
                     <div class="item-inner">
                       <div class="item-title">分类名称</div>
                       <div class="item-after">${escapeHtml(currentType)}</div>
@@ -250,12 +287,14 @@ export default function createDetailPage(routeTo) {
             </div>
             ${items.length > 0 ? renderItemsGrid(items, { selectable: true, selectedItems }) : renderEmpty('photo', '暂无衣服')}
             <div class="detail-action-panel">
-              <div class="block block-strong inset">
-                <p class="detail-action-hint">编辑模式下的新增、重命名和删除都会即时保存；返回或点完成都会回到浏览模式。</p>
-                <div class="app-action-stack">
-                  <button class="button button-fill js-add-photo">拍照添加</button>
-                  <button class="button button-fill color-red ${selectedItems.size === 0 ? 'button-disabled' : ''} js-delete-selected">删除所选 (${selectedItems.size})</button>
-                  ${items.length === 0 ? '<button class="button button-tonal color-red js-delete-type">删除该分类</button>' : ''}
+              <div class="card app-action-card">
+                <div class="card-content card-content-padding">
+                  <p class="detail-action-hint">编辑模式下的新增、重命名和删除都会即时保存；返回或点完成都会回到浏览模式。</p>
+                  <div class="app-button-stack">
+                    ${renderActionButton({ action: 'js-add-photo', text: '拍照添加', icon: 'camera_fill' })}
+                    ${renderActionButton({ action: 'js-delete-selected', text: `删除所选 (${selectedItems.size})`, icon: 'trash_fill', color: 'red', tonal: true, disabled: selectedItems.size === 0 })}
+                    ${items.length === 0 ? renderActionButton({ action: 'js-delete-type', text: '删除该分类', icon: 'trash_fill', color: 'red', outline: true }) : ''}
+                  </div>
                 </div>
               </div>
             </div>

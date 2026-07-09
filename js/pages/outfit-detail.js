@@ -41,6 +41,32 @@ function renderGrid(outfits, options = {}) {
   `;
 }
 
+function renderActionButton({
+  action,
+  text,
+  icon,
+  color = '',
+  tonal = false,
+  outline = false,
+  disabled = false,
+}) {
+  const classNames = [
+    'button',
+    'button-large',
+    outline ? 'button-outline' : (tonal ? 'button-tonal' : 'button-fill'),
+    color ? `color-${color}` : '',
+    disabled ? 'button-disabled' : '',
+    action,
+  ].filter(Boolean).join(' ');
+
+  return `
+    <button class="${classNames}">
+      <i class="f7-icons app-button-icon">${icon}</i>
+      <span>${text}</span>
+    </button>
+  `;
+}
+
 export default function createOutfitDetailPage(routeTo) {
   const routeType = routeTo.params.type || '';
   const type = routeType.includes('%') ? decodeURIComponent(routeType) : routeType;
@@ -103,7 +129,9 @@ export default function createOutfitDetailPage(routeTo) {
             ? renderGrid(outfits, { clickable: true })
             : renderEmpty(
               '这个分类下还没有搭配，回到搭配首页继续新建。',
-              '<div class="app-action-stack" style="margin-top:16px;"><button class="button button-fill color-red js-delete-outfit-type">删除该分类</button></div>'
+              `<div class="app-button-stack app-empty-actions">
+                ${renderActionButton({ action: 'js-delete-outfit-type', text: '删除该分类', icon: 'trash_fill', color: 'red', tonal: true })}
+              </div>`
             );
         }
 
@@ -114,16 +142,21 @@ export default function createOutfitDetailPage(routeTo) {
             ? `
               ${renderGrid(outfits, { selectable: true, selectedItems })}
               <div class="detail-action-panel">
-                <div class="block block-strong inset">
-                  <div class="app-action-stack">
-                    <button class="button button-fill color-red ${selectedItems.size === 0 ? 'button-disabled' : ''} js-delete-outfits">删除所选 (${selectedItems.size})</button>
+                <div class="card app-action-card">
+                  <div class="card-content card-content-padding">
+                    <p class="detail-action-hint">搭配不可重编辑，删除后需要重新创建；当前选择会即时反映到删除操作中。</p>
+                    <div class="app-button-stack">
+                      ${renderActionButton({ action: 'js-delete-outfits', text: `删除所选 (${selectedItems.size})`, icon: 'trash_fill', color: 'red', tonal: true, disabled: selectedItems.size === 0 })}
+                    </div>
                   </div>
                 </div>
               </div>
             `
             : renderEmpty(
               '这个分类下已经没有搭配，返回首页即可。',
-              '<div class="app-action-stack" style="margin-top:16px;"><button class="button button-fill color-red js-delete-outfit-type">删除该分类</button></div>'
+              `<div class="app-button-stack app-empty-actions">
+                ${renderActionButton({ action: 'js-delete-outfit-type', text: '删除该分类', icon: 'trash_fill', color: 'red', tonal: true })}
+              </div>`
             );
         }
 

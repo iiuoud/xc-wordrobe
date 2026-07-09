@@ -45,16 +45,16 @@
 }
 
 .app-empty-icon {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   margin: 0 auto 12px;
-  border-radius: 18px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: #eef3ff;
   color: var(--f7-theme-color);
-  font-size: 28px;
+  font-size: 31px;
 }
 
 .app-empty-title {
@@ -142,21 +142,35 @@
   margin-left: auto;
 }
 
-.js-wardrobe-navbar-right .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
+.js-wardrobe-navbar-right .link,
 .js-outfit-navbar-right .link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
-.wardrobe-collapse-link {
+.navbar-action-link {
+  min-width: 30px;
+  justify-content: center;
+}
+
+.navbar-action-link .f7-icons {
+  font-size: 22px;
+}
+
+.wardrobe-collapse-button {
+  --f7-button-small-height: 28px;
+  --f7-button-bg-color: rgba(59, 130, 246, 0.08);
+  --f7-button-text-color: #445063;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.wardrobe-collapse-button .f7-icons {
   font-size: 13px;
-  color: var(--app-text-muted);
 }
 
 /* Type 卡片内横向滚动 */
@@ -268,13 +282,27 @@
 
 /* 排序按钮 */
 .sort-btns {
-  display: flex; flex-direction: column; gap: 2px; margin-left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 2px;
 }
 .sort-btns a {
-  width: 32px; height: 28px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 8px; background: #f3f4f6; color: #1d1d1f;
-  font-size: 14px; text-decoration: none;
+  width: 30px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #f3f4f6;
+  color: #1d1d1f;
+  font-size: 13px;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+}
+
+.sort-btns a .f7-icons {
+  font-size: 13px;
 }
 .sort-btns a.disabled {
   opacity: 0.3; pointer-events: none;
@@ -299,9 +327,23 @@
   margin-right: 0;
 }
 
-.app-action-stack {
+.app-action-stack,
+.app-button-stack {
   display: grid;
   gap: 12px;
+}
+
+.app-button-stack .button {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  border-radius: 14px;
+}
+
+.app-button-icon {
+  font-size: 20px;
+  flex: 0 0 auto;
 }
 
 .app-stat-list .item-after {
@@ -461,9 +503,10 @@
   margin: 12px 16px 16px;
 }
 
-.detail-action-panel .block-strong {
-  display: grid;
-  gap: 12px;
+.app-action-card {
+  margin: 0;
+  border: 1px solid var(--app-border-soft);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04);
 }
 
 .detail-action-hint {
@@ -471,6 +514,10 @@
   color: var(--app-text-muted);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.app-empty-actions {
+  margin-top: 16px;
 }
 
 .detail-hero {
@@ -498,6 +545,27 @@
 .page .card {
   margin-left: 16px;
   margin-right: 16px;
+}
+
+.app-settings-list .item-title,
+.detail-action-panel .item-title {
+  font-weight: 600;
+}
+
+.app-settings-list .item-media .f7-icons,
+.page .list .item-media .f7-icons {
+  font-size: 20px;
+}
+
+.app-settings-list .item-text {
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.js-type-card,
+.js-open-outfit-group {
+  cursor: pointer;
 }
 
 .fab {
