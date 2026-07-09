@@ -23,6 +23,16 @@ const VIEW_META = {
   settings: { selector: '#view-settings', defaultRoute: '/' },
 };
 
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const registration = await navigator.serviceWorker.register('./sw.js');
+    console.log('[sw] registered:', registration.scope);
+  } catch (error) {
+    console.error('[sw] register failed:', error);
+  }
+}
+
 function readNavState() {
   try {
     const raw = window.localStorage.getItem(NAV_STATE_KEY);
@@ -196,6 +206,7 @@ function restoreNavigationState(views) {
 
 // DB 就绪后再创建 View，确保数据可用
 async function init() {
+  await registerServiceWorker();
   try {
     await openDB();
     await initDefaultTypes();

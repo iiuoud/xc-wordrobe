@@ -1,5 +1,4 @@
 import { showToast } from './utils.js';
-import { removeImageBackground, compositeBlobOnWhite } from './background-removal.js';
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -90,12 +89,13 @@ async function chooseImageVariant(originalBlob) {
 }
 
 async function openBackgroundRemovalPreview(originalBlob) {
+  const { removeImageBackground, compositeBlobOnWhite } = await import('./background-removal.js');
   let progressDialog = null;
   let progressTextEl = null;
   try {
     progressDialog = window.app.dialog.create({
       title: '正在去背景',
-      text: '首次使用会下载模型，请稍候…',
+      text: '首次使用会初始化本地模型资源，请稍候…',
       content: `
         <div class="image-prep-progress">
           <div class="preloader color-blue"></div>
@@ -269,7 +269,7 @@ async function openImageEditor(file, options = {}) {
                 <span class="image-prep-rotation-label">旋转 0°</span>
                 <input class="range-slider js-prep-rotate-range" type="range" min="-45" max="45" step="1" value="0">
               </div>
-              <p class="image-prep-hint">当前版本先处理裁剪与旋转；后续会在这里接入“去背景预览”。</p>
+              <p class="image-prep-hint">确认构图后，可直接保存原图，或先预览去背景效果再决定保留哪个版本。</p>
             </div>
           </div>
         </div>
