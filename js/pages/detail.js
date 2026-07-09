@@ -74,6 +74,10 @@ export default function createDetailPage(routeTo) {
         let types = [];
         let selectedItems = new Set();
 
+        function navigateToWardrobeHome() {
+          router.navigate('/', { reloadCurrent: true, ignoreCache: true });
+        }
+
         async function loadTypes() {
           types = await getTypesByScope('item');
         }
@@ -119,7 +123,7 @@ export default function createDetailPage(routeTo) {
           if (!currentType) return;
           await removeType('item', currentType);
           window.app.toast.show({ text: '分类已删除', position: 'center' });
-          router.back();
+          navigateToWardrobeHome();
         }
 
         async function handlePhotos(fileList) {
@@ -265,7 +269,7 @@ export default function createDetailPage(routeTo) {
             if (mode === 'edit') {
               router.navigate(`/detail/${currentType}/view/`, { reloadCurrent: true, ignoreCache: true });
             } else {
-              router.back();
+              navigateToWardrobeHome();
             }
             return;
           }

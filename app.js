@@ -16,8 +16,70 @@ const app = new Framework7({
 });
 window.app = app;
 
+const NAV_STATE_KEY = 'wardrobe-nav-state';
+const VIEW_META = {
+  wardrobe: { selector: '#view-wardrobe', defaultRoute: '/' },
+  outfit: { selector: '#view-outfit', defaultRoute: '/' },
+  settings: { selector: '#view-settings', defaultRoute: '/' },
+};
+
+function readNavState() {
+  try {
+    const raw = window.localStorage.getItem(NAV_STATE_KEY);
+    if (!raw) {
+      return {
+        activeTab: 'wardrobe',
+        routes: {
+          wardrobe: '/',
+          outfit: '/',
+          settings: '/',
+        },
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      activeTab: parsed.activeTab || 'wardrobe',
+      routes: {
+        wardrobe: parsed.routes?.wardrobe || '/',
+        outfit: parsed.routes?.outfit || '/',
+        settings: parsed.routes?.settings || '/',
+      },
+    };
+  } catch (error) {
+    console.warn('[nav-state] 读取失败，回退默认值:', error);
+    return {
+      activeTab: 'wardrobe',
+      routes: {
+        wardrobe: '/',
+        outfit: '/',
+        settings: '/',
+      },
+    };
+  }
+}
+
+function writeNavState(nextState) {
+  try {
+    window.localStorage.setItem(NAV_STATE_KEY, JSON.stringify(nextState));
+  } catch (error) {
+    console.warn('[nav-state] 写入失败:', error);
+  }
+}
+
+function updateStoredRoute(viewKey, routeUrl) {
+  const current = readNavState();
+  current.routes[viewKey] = routeUrl || VIEW_META[viewKey].defaultRoute;
+  writeNavState(current);
+}
+
+function updateActiveTab(viewKey) {
+  const current = readNavState();
+  current.activeTab = viewKey;
+  writeNavState(current);
+}
+
 function createViews() {
-  app.views.create('#view-wardrobe', {
+  const wardrobeView = app.views.create('#view-wardrobe', {
     main: true,
     routes: [
       {
@@ -37,7 +99,7 @@ function createViews() {
     ],
   });
 
-  app.views.create('#view-outfit', {
+  const outfitView = app.views.create('#view-outfit', {
     routes: [
       {
         path: '/',
@@ -63,7 +125,7 @@ function createViews() {
     ],
   });
 
-  app.views.create('#view-settings', {
+  const settingsView = app.views.create('#view-settings', {
     routes: [
       {
         path: '/',
@@ -74,6 +136,46 @@ function createViews() {
       },
     ],
   });
+
+  const views = { wardrobe: wardrobeView, outfit: outfitView, settings: settingsView };
+
+  Object.entries(views).forEach(([viewKey, view]) => {
+    view.router.on('routeChanged', (newRoute) => {
+      updateStoredRoute(viewKey, newRoute?.url || VIEW_META[viewKey].defaultRoute);
+      if (view.$el.hasClass('tab-active')) {
+        updateActiveTab(viewKey);
+      }
+    });
+  });
+
+  app.on('tabShow', (tabEl) => {
+    const viewKey = Object.keys(VIEW_META).find(
+      (key) => VIEW_META[key].selector === `#${tabEl.id}`
+    );
+    if (viewKey) {
+      updateActiveTab(viewKey);
+    }
+  });
+
+  restoreNavigationState(views);
+}
+
+function restoreNavigationState(views) {
+  const navState = readNavState();
+  const activeTab = VIEW_META[navState.activeTab] ? navState.activeTab : 'wardrobe';
+
+  if (activeTab !== 'wardrobe') {
+    app.tab.show(VIEW_META[activeTab].selector);
+  }
+  updateActiveTab(activeTab);
+
+  const routeToRestore = navState.routes[activeTab];
+  if (routeToRestore && routeToRestore !== VIEW_META[activeTab].defaultRoute) {
+    views[activeTab].router.navigate(routeToRestore, {
+      reloadCurrent: true,
+      ignoreCache: true,
+    });
+  }
 }
 
 // DB 就绪后再创建 View，确保数据可用

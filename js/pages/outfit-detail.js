@@ -71,6 +71,10 @@ export default function createOutfitDetailPage(routeTo) {
         let outfits = [];
         let selectedItems = new Set();
 
+        function navigateToOutfitHome() {
+          router.navigate('/', { reloadCurrent: true, ignoreCache: true });
+        }
+
         async function loadOutfits() {
           outfits = await getOutfitsByType(type);
         }
@@ -78,7 +82,7 @@ export default function createOutfitDetailPage(routeTo) {
         async function deleteCurrentType() {
           await removeType('outfit', type);
           window.app.toast.show({ text: '分类已删除', position: 'center' });
-          router.back();
+          navigateToOutfitHome();
         }
 
         function openPhoto(index) {
@@ -144,7 +148,7 @@ export default function createOutfitDetailPage(routeTo) {
               selectedItems = new Set();
               render();
             } else {
-              router.back();
+              navigateToOutfitHome();
             }
             return;
           }

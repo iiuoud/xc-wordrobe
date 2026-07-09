@@ -87,6 +87,10 @@ export default function createOutfitEditorPage() {
         let sheetExpanded = false;
         let moveable = null;
 
+        function navigateToOutfitHome() {
+          router.navigate('/', { reloadCurrent: true, ignoreCache: true });
+        }
+
         async function loadData() {
           itemTypes = await getTypesByScope('item');
           panelType = itemTypes[0]?.name || '';
@@ -287,7 +291,7 @@ export default function createOutfitEditorPage() {
               image: blob,
             });
             window.app.toast.show({ text: '搭配已保存', position: 'center' });
-            router.back();
+            navigateToOutfitHome();
           } catch (saveError) {
             console.error('[outfit-editor] 保存失败:', saveError);
             window.app.toast.show({ text: '保存失败', position: 'center' });
@@ -397,7 +401,7 @@ export default function createOutfitEditorPage() {
         function handleClick(clickEvent) {
           if (clickEvent.target.closest('.js-back-outfit')) {
             clickEvent.preventDefault();
-            router.back();
+            navigateToOutfitHome();
             return;
           }
           if (clickEvent.target.closest('.js-save-outfit')) {
