@@ -11,12 +11,6 @@ function renderStats(stats) {
   if (stats.storage) rows.push(['已用存储', stats.storage.usageFormatted]);
 
   return `
-    <div class="detail-hero">
-      <div class="block block-strong inset">
-        <p class="detail-hero-title">本地数据中心</p>
-        <p class="detail-hero-text">查看当前统计，随时导出备份或从 ZIP 恢复数据。</p>
-      </div>
-    </div>
     <div class="app-section">
       <div class="block-title">数据统计</div>
       <div class="card">

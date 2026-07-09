@@ -85,15 +85,6 @@ export default function createOutfitMainPage() {
           </div>
         </div>
         <div class="page-content">
-          <div class="wardrobe-page-head">
-            <div class="block block-strong inset">
-              <div>
-                <p class="wardrobe-page-title">搭配灵感板</p>
-                <p class="wardrobe-page-subtitle">把常穿组合排进画布，保存成按场景归档的搭配卡片。</p>
-              </div>
-              <a class="button button-fill button-tonal js-create-outfit">新建</a>
-            </div>
-          </div>
           <div class="js-outfit-main-content"></div>
         </div>
       </div>
@@ -123,10 +114,6 @@ export default function createOutfitMainPage() {
           });
           if (pageEl.__outfitMainDestroyed) return;
           pageEl.querySelector('.title').textContent = sortMode ? '排序' : '搭配';
-          pageEl.querySelector('.wardrobe-page-title').textContent = sortMode ? '调整搭配分类顺序' : '搭配灵感板';
-          pageEl.querySelector('.wardrobe-page-subtitle').textContent = sortMode
-            ? '点右上角完成结束排序；顺序会在本地即时保存。'
-            : '把常穿组合排进画布，保存成按场景归档的搭配卡片。';
           pageEl.querySelector('.js-outfit-navbar-right').innerHTML = sortMode
             ? '<a class="link js-toggle-outfit-sort"><i class="f7-icons">checkmark</i><span>完成</span></a>'
             : '<a class="link js-toggle-outfit-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link js-create-outfit"><i class="f7-icons">plus</i></a>';

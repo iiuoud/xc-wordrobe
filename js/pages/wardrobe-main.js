@@ -86,15 +86,6 @@ export default function createWardrobePage() {
           </div>
         </div>
         <div class="page-content">
-          <div class="wardrobe-page-head">
-            <div class="block block-strong inset">
-              <div>
-                <p class="wardrobe-page-title">今日衣橱</p>
-                <p class="wardrobe-page-subtitle">按分类整理你的单品，浏览、排序和继续补充。</p>
-              </div>
-              <a class="button button-fill button-tonal js-add-item">新增</a>
-            </div>
-          </div>
           <div class="js-wardrobe-content"></div>
         </div>
       </div>
@@ -125,10 +116,6 @@ export default function createWardrobePage() {
           });
           if (destroyed) return;
           pageEl.querySelector('.title').textContent = sortMode ? '排序' : '衣橱';
-          pageEl.querySelector('.wardrobe-page-title').textContent = sortMode ? '调整分类顺序' : '今日衣橱';
-          pageEl.querySelector('.wardrobe-page-subtitle').textContent = sortMode
-            ? '点右上角完成结束排序；顺序会在本地即时保存。'
-            : '按分类整理你的单品，浏览、排序和继续补充。';
           pageEl.querySelector('.js-wardrobe-navbar-right').innerHTML = sortMode
             ? '<a class="link js-toggle-sort"><i class="f7-icons">checkmark</i><span>完成</span></a>'
             : '<a class="link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link js-add-item"><i class="f7-icons">plus</i></a>';
