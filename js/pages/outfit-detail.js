@@ -1,5 +1,5 @@
 import { getOutfitsByType, removeAll, removeType } from '../db.js';
-import { createObjectURL, revokeAllObjectURLs } from '../utils.js';
+import { createObjectURL, revokeAllObjectURLs, showToast } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -81,7 +81,7 @@ export default function createOutfitDetailPage(routeTo) {
 
         async function deleteCurrentType() {
           await removeType('outfit', type);
-          window.app.toast.show({ text: '分类已删除', position: 'center' });
+          showToast('分类已删除');
           navigateToOutfitHome();
         }
 
@@ -182,7 +182,7 @@ export default function createOutfitDetailPage(routeTo) {
             if (!selectedItems.size) return;
             window.app.dialog.confirm(`确定删除 ${selectedItems.size} 套搭配？这个操作不可撤销。`, '确认删除', async () => {
               await removeAll('outfits', Array.from(selectedItems));
-              window.app.toast.show({ text: '已删除', position: 'center' });
+              showToast('已删除');
               selectedItems = new Set();
               await loadOutfits();
               if (!outfits.length) {

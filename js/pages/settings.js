@@ -1,6 +1,33 @@
 // ===== 设置页组件 =====
 import { getAll, putAll, removeAll, putTypes } from '../db.js';
-import { estimateStorage } from '../utils.js';
+import { estimateStorage, showToast } from '../utils.js';
+
+async function saveBlobToDisk(blob, filename) {
+  if (window.showSaveFilePicker && window.isSecureContext) {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: filename,
+      types: [{
+        description: 'ZIP Archive',
+        accept: {
+          'application/zip': ['.zip'],
+        },
+      }],
+    });
+    const writable = await handle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return { method: 'picker' };
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  return { method: 'download', url };
+}
 
 function renderStats(stats) {
   const rows = [
@@ -97,10 +124,10 @@ export default function createSettingsPage() {
           const outfits = await getAll('outfits');
           const types = await getAll('types');
           if (!items.length && !outfits.length) {
-            window.app.toast.show({ text: '没有可导出的数据', position: 'center' });
+            showToast('没有可导出的数据');
             return;
           }
-          window.app.toast.show({ text: '正在打包…', position: 'center' });
+          window.app.preloader.show();
           try {
             const zip = new JSZip();
             const itemMeta = [];
@@ -127,23 +154,23 @@ export default function createSettingsPage() {
             }));
 
             const blob = await zip.generateAsync({ type: 'blob' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `wardrobe-export-${Date.now()}.zip`;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-            window.app.toast.show({ text: `已导出 ${items.length} 件`, position: 'center' });
+            const filename = `wardrobe-export-${Date.now()}.zip`;
+            const result = await saveBlobToDisk(blob, filename);
+            if (result.method === 'download' && result.url) {
+              setTimeout(() => URL.revokeObjectURL(result.url), 10000);
+              showToast(`已触发下载：${filename}；若没看到文件，请检查浏览器下载栏`, { closeTimeout: 3200 });
+            }
+            showToast(`已导出 ${items.length} 件衣服，${outfits.length} 套搭配`);
           } catch (error) {
             console.error('[settings] 导出失败:', error);
-            window.app.toast.show({ text: '导出失败', position: 'center' });
+            showToast('导出失败');
+          } finally {
+            window.app.preloader.hide();
           }
         }
 
         async function processImport(data, zip, mode) {
-          window.app.toast.show({ text: '正在导入…', position: 'center' });
+          window.app.preloader.show();
           try {
             if (mode === 'overwrite') {
               const existingItems = await getAll('items');
@@ -209,11 +236,13 @@ export default function createSettingsPage() {
             let message = `已导入 ${importedItems} 件新衣服，${importedOutfits} 套新搭配`;
             if (skipped) message += `（${skipped} 条已跳过）`;
             if (!importedItems && !importedOutfits && mode === 'merge') message = '所有数据已存在';
-            window.app.toast.show({ text: message, position: 'center' });
+            showToast(message, { closeTimeout: 2600 });
             loadStats();
           } catch (error) {
             console.error('[settings] 导入失败:', error);
-            window.app.toast.show({ text: '导入失败', position: 'center' });
+            showToast('导入失败');
+          } finally {
+            window.app.preloader.hide();
           }
         }
 
@@ -222,12 +251,12 @@ export default function createSettingsPage() {
             const zip = await JSZip.loadAsync(file);
             const manifest = zip.file('data.json');
             if (!manifest) {
-              window.app.toast.show({ text: '无效文件', position: 'center' });
+              showToast('无效文件');
               return;
             }
             const data = JSON.parse(await manifest.async('string'));
             if (!(data.items?.length || data.outfits?.length)) {
-              window.app.toast.show({ text: '没有数据', position: 'center' });
+              showToast('没有数据');
               return;
             }
             window.app.actions.create({
@@ -239,7 +268,7 @@ export default function createSettingsPage() {
             }).open();
           } catch (error) {
             console.error('[settings] ZIP 解析失败:', error);
-            window.app.toast.show({ text: '导入失败', position: 'center' });
+            showToast('导入失败');
           }
         }
 

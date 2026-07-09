@@ -61,6 +61,36 @@ async function estimateStorage() {
   return null;
 }
 
+// ---------- 统一 Toast ----------
+let _activeToast = null;
+
+function showToast(text, options = {}) {
+  const {
+    position = 'center',
+    closeTimeout = 2200,
+  } = options;
+  if (_activeToast) {
+    try {
+      _activeToast.close();
+    } catch (error) {
+      console.warn('[toast] close previous toast failed:', error);
+    }
+    _activeToast = null;
+  }
+  _activeToast = window.app.toast.create({
+    text,
+    position,
+    closeTimeout,
+    on: {
+      closed() {
+        if (_activeToast === this) _activeToast = null;
+      },
+    },
+  });
+  _activeToast.open();
+  return _activeToast;
+}
+
 export {
   compressImage,
   generateId,
@@ -68,4 +98,5 @@ export {
   revokeAllObjectURLs,
   formatSize,
   estimateStorage,
+  showToast,
 };

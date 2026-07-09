@@ -1,5 +1,5 @@
 import { getItemsByType, getTypesByScope, getType, put, putType } from '../db.js';
-import { createObjectURL, generateId, revokeAllObjectURLs } from '../utils.js';
+import { createObjectURL, generateId, revokeAllObjectURLs, showToast } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -242,7 +242,7 @@ export default function createOutfitEditorPage() {
           const nextType = typeName?.trim();
           if (!nextType) return;
           if (!layers.length) {
-            window.app.toast.show({ text: '请先加入至少一件单品', position: 'center' });
+            showToast('请先加入至少一件单品');
             return;
           }
 
@@ -290,11 +290,11 @@ export default function createOutfitEditorPage() {
               createdAt: Date.now(),
               image: blob,
             });
-            window.app.toast.show({ text: '搭配已保存', position: 'center' });
+            showToast('搭配已保存');
             navigateToOutfitHome();
           } catch (saveError) {
             console.error('[outfit-editor] 保存失败:', saveError);
-            window.app.toast.show({ text: '保存失败', position: 'center' });
+            showToast('保存失败');
           } finally {
             window.app.preloader.hide();
           }

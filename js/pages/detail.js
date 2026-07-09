@@ -1,6 +1,6 @@
 // ===== 详情页组件 =====
 import { put, removeAll, getTypesByScope, getItemsByType, getType, putType, removeType } from '../db.js';
-import { compressImage, generateId, createObjectURL, revokeAllObjectURLs } from '../utils.js';
+import { compressImage, generateId, createObjectURL, revokeAllObjectURLs, showToast } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -102,7 +102,7 @@ export default function createDetailPage(routeTo) {
           if (!newName || newName === currentType) return;
           const duplicateType = await getType('item', newName);
           if (duplicateType) {
-            window.app.toast.show({ text: '分类名称已存在', position: 'center' });
+            showToast('分类名称已存在');
             return;
           }
           const oldType = await getType('item', currentType);
@@ -122,27 +122,31 @@ export default function createDetailPage(routeTo) {
         async function deleteCurrentType() {
           if (!currentType) return;
           await removeType('item', currentType);
-          window.app.toast.show({ text: '分类已删除', position: 'center' });
+          showToast('分类已删除');
           navigateToWardrobeHome();
         }
 
         async function handlePhotos(fileList) {
           if (!currentType || !fileList.length) return;
-          window.app.toast.show({ text: `处理 ${fileList.length} 张…`, position: 'center' });
-          for (const file of fileList) {
-            try {
-              const blob = await compressImage(file);
-              await put('items', {
-                id: generateId(),
-                type: currentType,
-                createdAt: Date.now(),
-                image: blob,
-              });
-            } catch (error) {
-              console.error('[detail] 图片处理失败:', error);
+          window.app.preloader.show();
+          try {
+            for (const file of fileList) {
+              try {
+                const blob = await compressImage(file);
+                await put('items', {
+                  id: generateId(),
+                  type: currentType,
+                  createdAt: Date.now(),
+                  image: blob,
+                });
+              } catch (error) {
+                console.error('[detail] 图片处理失败:', error);
+              }
             }
+          } finally {
+            window.app.preloader.hide();
           }
-          window.app.toast.show({ text: `已添加 ${fileList.length} 张`, position: 'center' });
+          showToast(`已添加 ${fileList.length} 张`);
           await refreshCurrentItems();
           render();
         }
@@ -288,7 +292,7 @@ export default function createDetailPage(routeTo) {
               const nextName = name?.trim();
               if (!nextName) return;
               if (types.find((itemType) => itemType.name === nextName)) {
-                window.app.toast.show({ text: '已存在', position: 'center' });
+                showToast('已存在');
                 return;
               }
               await putType({ name: nextName, scope: 'item', sortOrder: types.length + 1 });
@@ -348,7 +352,7 @@ export default function createDetailPage(routeTo) {
             if (selectedItems.size === 0) return;
             window.app.dialog.confirm(`确定删除 ${selectedItems.size} 件？不可撤销。`, '确认删除', async () => {
               await removeAll('items', Array.from(selectedItems));
-              window.app.toast.show({ text: '已删除', position: 'center' });
+              showToast('已删除');
               await refreshCurrentItems();
               render();
             });
