@@ -1,7 +1,8 @@
 // ===== IndexedDB 封装 =====
 const DB_NAME = 'wardrobe';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 let db;
+let dbPromise;
 
 function makeTypeId(scope, name) {
   return `${scope}::${name}`;
@@ -16,33 +17,48 @@ function normalizeTypeRecord(type) {
 
 // ---------- 打开数据库 ----------
 function openDB() {
-  return new Promise((resolve, reject) => {
+  if (db) return Promise.resolve(db);
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = (e) => {
-      const d = e.target.result;
-      const tx = e.target.transaction;
-      // items store
-      if (!d.objectStoreNames.contains('items')) {
-        const itemsStore = d.createObjectStore('items', { keyPath: 'id' });
+
+    function ensureCoreStores(database) {
+      if (!database.objectStoreNames.contains('items')) {
+        const itemsStore = database.createObjectStore('items', { keyPath: 'id' });
         itemsStore.createIndex('type', 'type', { unique: false });
         itemsStore.createIndex('createdAt', 'createdAt', { unique: false });
       }
-      // outfits store
-      if (!d.objectStoreNames.contains('outfits')) {
-        const outfitsStore = d.createObjectStore('outfits', { keyPath: 'id' });
+      if (!database.objectStoreNames.contains('outfits')) {
+        const outfitsStore = database.createObjectStore('outfits', { keyPath: 'id' });
         outfitsStore.createIndex('type', 'type', { unique: false });
         outfitsStore.createIndex('createdAt', 'createdAt', { unique: false });
       }
-      // types store
+    }
+
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      const tx = e.target.transaction;
+      ensureCoreStores(d);
+
       if (!d.objectStoreNames.contains('types')) {
         const typesStore = d.createObjectStore('types', { keyPath: 'id' });
         typesStore.createIndex('scope', 'scope', { unique: false });
         typesStore.createIndex('sortOrder', 'sortOrder', { unique: false });
-      } else if (e.oldVersion < 3) {
+        return;
+      }
+
+      if (e.oldVersion < 3) {
         const legacyStore = tx.objectStore('types');
-        const legacyGetAll = legacyStore.getAll();
-        legacyGetAll.onsuccess = () => {
-          const legacyTypes = (legacyGetAll.result || []).map(normalizeTypeRecord);
+        const legacyTypes = [];
+        const cursorRequest = legacyStore.openCursor();
+        cursorRequest.onsuccess = (cursorEvent) => {
+          const cursor = cursorEvent.target.result;
+          if (cursor) {
+            legacyTypes.push(normalizeTypeRecord(cursor.value));
+            cursor.continue();
+            return;
+          }
           d.deleteObjectStore('types');
           const typesStore = d.createObjectStore('types', { keyPath: 'id' });
           typesStore.createIndex('scope', 'scope', { unique: false });
@@ -51,11 +67,27 @@ function openDB() {
             typesStore.put(type);
           });
         };
+        cursorRequest.onerror = () => {
+          console.error('[db] legacy types migration failed:', cursorRequest.error);
+          throw cursorRequest.error;
+        };
       }
     };
-    req.onsuccess = () => { db = req.result; resolve(db); };
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      db = req.result;
+      dbPromise = null;
+      resolve(db);
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error);
+    };
+    req.onblocked = () => {
+      console.warn('[db] open blocked by another tab/window');
+    };
   });
+
+  return dbPromise;
 }
 
 // ---------- 通用 CRUD ----------

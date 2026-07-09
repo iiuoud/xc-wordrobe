@@ -212,6 +212,7 @@ async function init() {
     await initDefaultTypes();
   } catch (err) {
     console.error('[init] 初始化失败:', err);
+    app.dialog.alert('本地数据初始化失败，请关闭其他页面后刷新重试。若仍失败，再清除站点数据。', '初始化失败');
   }
   createViews();
 }
