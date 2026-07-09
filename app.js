@@ -78,6 +78,13 @@ function updateActiveTab(viewKey) {
   writeNavState(current);
 }
 
+window.__wardrobeNavState = {
+  read: readNavState,
+  write: writeNavState,
+  updateStoredRoute,
+  updateActiveTab,
+};
+
 function createViews() {
   const wardrobeView = app.views.create('#view-wardrobe', {
     main: true,
@@ -148,13 +155,22 @@ function createViews() {
     });
   });
 
-  app.on('tabShow', (tabEl) => {
-    const viewKey = Object.keys(VIEW_META).find(
-      (key) => VIEW_META[key].selector === `#${tabEl.id}`
-    );
-    if (viewKey) {
+  document.querySelectorAll('.tab-link[data-tab]').forEach((tabLinkEl) => {
+    tabLinkEl.addEventListener('click', () => {
+      const selector = tabLinkEl.getAttribute('data-tab');
+      const viewKey = Object.keys(VIEW_META).find((key) => VIEW_META[key].selector === selector);
+      if (viewKey) updateActiveTab(viewKey);
+    });
+  });
+
+  Object.entries(VIEW_META).forEach(([viewKey, meta]) => {
+    const viewEl = document.querySelector(meta.selector);
+    if (!viewEl) return;
+    viewEl.addEventListener('tab:show', () => {
       updateActiveTab(viewKey);
-    }
+      const currentRouteUrl = views[viewKey].router.currentRoute?.url || meta.defaultRoute;
+      updateStoredRoute(viewKey, currentRouteUrl);
+    });
   });
 
   restoreNavigationState(views);

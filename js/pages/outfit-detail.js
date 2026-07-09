@@ -72,6 +72,8 @@ export default function createOutfitDetailPage(routeTo) {
         let selectedItems = new Set();
 
         function navigateToOutfitHome() {
+          window.__wardrobeNavState?.updateActiveTab('outfit');
+          window.__wardrobeNavState?.updateStoredRoute('outfit', '/');
           router.navigate('/', { reloadCurrent: true, ignoreCache: true });
         }
 

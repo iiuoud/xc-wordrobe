@@ -177,7 +177,7 @@ export default function createWardrobePage() {
 
           const card = event.target.closest('.js-type-card');
           if (card && !sortMode) {
-            router.navigate(`/detail/${card.dataset.type}/view/`);
+            router.navigate(`/detail/${encodeURIComponent(card.dataset.type)}/view/`);
           }
         }
 

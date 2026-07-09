@@ -88,6 +88,8 @@ export default function createOutfitEditorPage() {
         let moveable = null;
 
         function navigateToOutfitHome() {
+          window.__wardrobeNavState?.updateActiveTab('outfit');
+          window.__wardrobeNavState?.updateStoredRoute('outfit', '/');
           router.navigate('/', { reloadCurrent: true, ignoreCache: true });
         }
 

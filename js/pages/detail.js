@@ -43,7 +43,9 @@ function renderItemsGrid(items, options = {}) {
 }
 
 export default function createDetailPage(routeTo) {
-  const { type, mode } = routeTo.params;
+  const routeType = routeTo.params.type || '';
+  const type = routeType.includes('%') ? decodeURIComponent(routeType) : routeType;
+  const { mode } = routeTo.params;
 
   return {
     content: `
@@ -75,7 +77,13 @@ export default function createDetailPage(routeTo) {
         let selectedItems = new Set();
 
         function navigateToWardrobeHome() {
+          window.__wardrobeNavState?.updateActiveTab('wardrobe');
+          window.__wardrobeNavState?.updateStoredRoute('wardrobe', '/');
           router.navigate('/', { reloadCurrent: true, ignoreCache: true });
+        }
+
+        function detailViewRoute(typeName, nextMode) {
+          return `/detail/${encodeURIComponent(typeName)}/${nextMode}/`;
         }
 
         async function loadTypes() {
@@ -271,7 +279,7 @@ export default function createDetailPage(routeTo) {
           if (event.target.closest('.js-back')) {
             event.preventDefault();
             if (mode === 'edit') {
-              router.navigate(`/detail/${currentType}/view/`, { reloadCurrent: true, ignoreCache: true });
+              router.navigate(detailViewRoute(currentType, 'view'), { reloadCurrent: true, ignoreCache: true });
             } else {
               navigateToWardrobeHome();
             }
@@ -312,13 +320,13 @@ export default function createDetailPage(routeTo) {
 
           if (event.target.closest('.js-enter-edit')) {
             event.preventDefault();
-            router.navigate(`/detail/${currentType}/edit/`, { reloadCurrent: true, ignoreCache: true });
+            router.navigate(detailViewRoute(currentType, 'edit'), { reloadCurrent: true, ignoreCache: true });
             return;
           }
 
           if (event.target.closest('.js-done-edit')) {
             event.preventDefault();
-            router.navigate(`/detail/${currentType}/view/`, { reloadCurrent: true, ignoreCache: true });
+            router.navigate(detailViewRoute(currentType, 'view'), { reloadCurrent: true, ignoreCache: true });
             return;
           }
 
