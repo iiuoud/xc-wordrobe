@@ -98,6 +98,7 @@ window.__wardrobeNavState = {
 function createViews() {
   const wardrobeView = app.views.create('#view-wardrobe', {
     main: true,
+    url: '/',
     routes: [
       {
         path: '/',
@@ -117,6 +118,7 @@ function createViews() {
   });
 
   const outfitView = app.views.create('#view-outfit', {
+    url: '/',
     routes: [
       {
         path: '/',
@@ -143,6 +145,7 @@ function createViews() {
   });
 
   const settingsView = app.views.create('#view-settings', {
+    url: '/',
     routes: [
       {
         path: '/',

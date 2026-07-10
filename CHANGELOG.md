@@ -2,6 +2,16 @@
 
 ## 2026-07-09
 
+### fix：为三个 Framework7 View 显式指定初始 `url`，兼容 GitHub Pages 子路径
+- **任务**：解决部署到 `https://iiuoud.github.io/xc-wordrobe/` 后三个 View 容器为空、首页 `.page` 未注入的问题
+- **修改文件**：
+  - `app.js`
+  - `sw.js`
+- **决策原因**：
+  - GitHub Pages 不是站点根路径，而是运行在 `/xc-wordrobe/` 子目录下；如果 View 没有显式初始 `url`，Framework7 可能按当前浏览器地址去匹配路由，导致首页 `/` 没被稳定命中
+  - 给 `#view-wardrobe`、`#view-outfit`、`#view-settings` 都显式指定 `url: '/'` 后，各自会直接加载自己定义的首页路由，而不是受当前页面路径影响
+  - 同步递增 SW 缓存版本，确保部署后新的入口脚本能接管
+
 ### chore：新增 GitHub Pages 自动部署工作流
 - **任务**：让仓库在每次 push 到 `master` 后自动发布到 GitHub Pages
 - **修改文件**：
