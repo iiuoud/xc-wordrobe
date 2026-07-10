@@ -2,6 +2,35 @@
 
 ## 2026-07-09
 
+### chore：新增 GitHub Pages 自动部署工作流
+- **任务**：让仓库在每次 push 到 `master` 后自动发布到 GitHub Pages
+- **修改文件**：
+  - `.github/workflows/deploy-pages.yml`
+- **决策原因**：
+  - 当前项目是纯静态前端，不需要构建；最适合直接用 GitHub Actions 在推送后打包静态目录并发布到 Pages
+  - 工作流显式拷贝 `index.html`、`app.js`、`manifest.json`、`icon.png`、`sw.js`、`css/`、`js/`、`lib/`，避免把文档、依赖目录和临时文件带到线上
+  - 增加 `.nojekyll` 后，可以避免 Pages 对静态资源路径做不必要的 Jekyll 处理
+
+### fix：恢复当前 Framework7 版本所需的对象式异步路由签名
+- **任务**：修复本地与部署环境中首页路由无法 `resolve`、三个 View 容器都为空的问题
+- **修改文件**：
+  - `app.js`
+  - `sw.js`
+- **决策原因**：
+  - 当前项目使用的 Framework7 版本在路由 `async` 回调中传入的是上下文对象，`resolve` 和 `to` 都挂在这个对象上
+  - 之前把签名改成位置参数形式后，`resolve` 实际变成了普通值，调用时就会报 `resolve is not a function`
+  - 改回 `async({ to, resolve, reject, ... })` 后，首页和详情页的内容注入链路恢复；同步递增缓存版本，确保新入口脚本接管
+
+### fix：改回 Framework7 正确的异步路由签名，恢复各 View 的首页注入
+- **任务**：解决部署后 `#view-wardrobe / #view-outfit / #view-settings` 容器内没有任何页面节点、只剩底部导航栏的问题
+- **修改文件**：
+  - `app.js`
+  - `sw.js`
+- **决策原因**：
+  - 根因不是 View 容器本身丢失，而是路由配置里的 `async` 回调签名写成了解构形式，导致 `resolve` 实际上拿不到，首页路由无法正常注入页面内容
+  - 这种错误会直接表现为三个 View 盒子都为空，因为 Framework7 根本没有成功创建首个 `.page`
+  - 改回 `async(routeTo, routeFrom, resolve, reject)` 这一套标准签名后，首页、详情页和设置页的内容注入链路才能恢复；同步递增缓存版本，确保部署后新入口脚本接管
+
 ### fix：修正旧版 `types` 表升级链路，避免已有数据设备打开后只剩底部壳层
 - **任务**：解决部署更新后，部分已有本地数据的设备打开页面只剩底部导航栏、主内容不渲染的问题
 - **修改文件**：

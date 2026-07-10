@@ -1,0 +1,66 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare site artifact
+        shell: pwsh
+        run: |
+          $siteDir = Join-Path $PWD '.pages-dist'
+          if (Test-Path $siteDir) {
+            Remove-Item -LiteralPath $siteDir -Recurse -Force
+          }
+
+          New-Item -ItemType Directory -Path $siteDir | Out-Null
+
+          $paths = @(
+            'index.html',
+            'app.js',
+            'manifest.json',
+            'icon.png',
+            'sw.js',
+            'css',
+            'js',
+            'lib'
+          )
+
+          foreach ($path in $paths) {
+            Copy-Item -LiteralPath $path -Destination $siteDir -Recurse -Force
+          }
+
+          New-Item -ItemType File -Path (Join-Path $siteDir '.nojekyll') | Out-Null
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .pages-dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
