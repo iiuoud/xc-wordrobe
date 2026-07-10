@@ -1,11 +1,11 @@
 // ===== Service Worker：缓存资源实现离线 =====
-const CACHE = 'wardrobe-v14';
+const CACHE = 'wardrobe-v15';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
   './manifest.json',
-  './icon.png',
+  './icon.jpg',
   './lib/jszip.min.js',
   './lib/moveable.min.js',
   './lib/background-removal/index.mjs',

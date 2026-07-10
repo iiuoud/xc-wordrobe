@@ -43,7 +43,7 @@ jobs:
             'index.html',
             'app.js',
             'manifest.json',
-            'icon.png',
+            'icon.jpg',
             'sw.js',
             'css',
             'js',

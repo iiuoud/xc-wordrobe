@@ -12,7 +12,7 @@ const app = new Framework7({
   el: '#app',
   theme: 'ios',
   name: '衣橱',
-  colors: { primary: '#3b82f6' },
+  colors: { primary: '#8c468f' },
 });
 window.app = app;
 
