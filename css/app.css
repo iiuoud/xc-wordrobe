@@ -329,6 +329,7 @@
 
 .app-action-stack,
 .app-button-stack {
+  margin-top: 12px;
   display: grid;
   gap: 12px;
 }
