@@ -2,6 +2,14 @@
 import { getAll, putAll, removeAll, putTypes } from '../db.js';
 import { estimateStorage, showToast } from '../utils.js';
 
+function mimeTypeToExtension(mimeType, fallback = 'bin') {
+  if (!mimeType) return fallback;
+  if (mimeType === 'image/png') return 'png';
+  if (mimeType === 'image/jpeg') return 'jpg';
+  if (mimeType === 'image/webp') return 'webp';
+  return fallback;
+}
+
 async function saveBlobToDisk(blob, filename) {
   if (window.showSaveFilePicker && window.isSecureContext) {
     const handle = await window.showSaveFilePicker({
@@ -149,15 +157,17 @@ export default function createSettingsPage() {
             const outfitMeta = [];
 
             for (const item of items) {
-              const file = `images/${item.id}.jpg`;
+              const mimeType = item.image?.type || 'image/png';
+              const file = `images/${item.id}.${mimeTypeToExtension(mimeType, 'png')}`;
               zip.file(file, await item.image.arrayBuffer());
-              itemMeta.push({ id: item.id, type: item.type, createdAt: item.createdAt, file });
+              itemMeta.push({ id: item.id, type: item.type, createdAt: item.createdAt, file, mimeType });
             }
 
             for (const outfit of outfits) {
-              const file = `images/${outfit.id}.jpg`;
+              const mimeType = outfit.image?.type || 'image/jpeg';
+              const file = `images/${outfit.id}.${mimeTypeToExtension(mimeType, 'jpg')}`;
               zip.file(file, await outfit.image.arrayBuffer());
-              outfitMeta.push({ id: outfit.id, type: outfit.type, createdAt: outfit.createdAt, file });
+              outfitMeta.push({ id: outfit.id, type: outfit.type, createdAt: outfit.createdAt, file, mimeType });
             }
 
             zip.file('data.json', JSON.stringify({
@@ -221,7 +231,7 @@ export default function createSettingsPage() {
                   id: meta.id,
                   type: meta.type || '',
                   createdAt: meta.createdAt || Date.now(),
-                  image: new Blob([await file.async('arraybuffer')], { type: 'image/jpeg' }),
+                  image: new Blob([await file.async('arraybuffer')], { type: meta.mimeType || 'image/png' }),
                 });
                 importedItems += 1;
               }
@@ -241,7 +251,7 @@ export default function createSettingsPage() {
                   id: meta.id,
                   type: meta.type || '',
                   createdAt: meta.createdAt || Date.now(),
-                  image: new Blob([await file.async('arraybuffer')], { type: 'image/jpeg' }),
+                  image: new Blob([await file.async('arraybuffer')], { type: meta.mimeType || 'image/jpeg' }),
                 });
                 importedOutfits += 1;
               }

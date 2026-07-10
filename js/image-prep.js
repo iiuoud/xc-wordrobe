@@ -35,12 +35,16 @@ function coverScale(imageBitmap, rotation, targetWidth, targetHeight) {
   return Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
 }
 
-async function canvasToJpegBlob(canvas, quality = 0.9) {
+async function canvasToBlob(canvas, options = {}) {
+  const {
+    type = 'image/png',
+    quality,
+  } = options;
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
       else reject(new Error('canvas toBlob failed'));
-    }, 'image/jpeg', quality);
+    }, type, quality);
   });
 }
 
@@ -89,7 +93,7 @@ async function chooseImageVariant(originalBlob) {
 }
 
 async function openBackgroundRemovalPreview(originalBlob) {
-  const { removeImageBackground, compositeBlobOnWhite } = await import('./background-removal.js');
+  const { removeImageBackground } = await import('./background-removal.js');
   let progressDialog = null;
   let progressTextEl = null;
   try {
@@ -195,17 +199,8 @@ async function openBackgroundRemovalPreview(originalBlob) {
           return;
         }
         if (clickEvent.target.closest('.js-keep-cutout')) {
-          window.app.preloader.show();
-          try {
-            const finalBlob = await compositeBlobOnWhite(cutoutBlob);
-            cleanup();
-            resolve(finalBlob);
-          } catch (error) {
-            console.error('[image-prep] 合成抠图失败:', error);
-            showToast('抠图保存失败');
-          } finally {
-            window.app.preloader.hide();
-          }
+          cleanup();
+          resolve(cutoutBlob);
           return;
         }
         if (clickEvent.target.closest('.js-result-cancel')) {
@@ -397,11 +392,11 @@ async function openImageEditor(file, options = {}) {
           rotation: state.rotation,
           offsetX: state.offsetX * (outputWidth / stageRect.width),
           offsetY: state.offsetY * (outputHeight / stageRect.height),
-          fillBackground: true,
+          fillBackground: false,
         };
 
         renderEditorCanvas(exportCanvas, imageBitmap, exportState);
-        const blob = await canvasToJpegBlob(exportCanvas, 0.9);
+        const blob = await canvasToBlob(exportCanvas, { type: 'image/png' });
         const finalBlob = enableBackgroundRemoval ? await chooseImageVariant(blob) : blob;
         cleanup();
         resolve(finalBlob);
