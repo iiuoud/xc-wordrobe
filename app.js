@@ -186,6 +186,21 @@ function createViews() {
     });
   });
 
+  bootstrapViews(views);
+}
+
+function bootstrapViews(views) {
+  Object.entries(views).forEach(([viewKey, view]) => {
+    try {
+      view.router.navigate(VIEW_META[viewKey].defaultRoute, {
+        reloadCurrent: true,
+        ignoreCache: true,
+      });
+    } catch (error) {
+      console.error(`[bootstrap] ${viewKey} 首页注入失败:`, error);
+    }
+  });
+
   restoreNavigationState(views);
 }
 

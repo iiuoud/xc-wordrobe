@@ -2,6 +2,16 @@
 
 ## 2026-07-09
 
+### fix：创建 View 后主动引导到首页路由，绕过默认首页注入失效
+- **任务**：继续修复部署到 GitHub Pages 后三个 View 容器为空、首页 `.page` 没被创建的问题
+- **修改文件**：
+  - `app.js`
+  - `sw.js`
+- **决策原因**：
+  - 既然默认首页注入在当前 Pages 子路径环境下仍不稳定，就不再继续依赖 Framework7 的默认首屏装载时机
+  - 创建完 `wardrobe / outfit / settings` 三个 View 后，主动对每个 View 执行一次到 `/` 的导航，可以强制把各自首页 `.page` 注入到容器中
+  - 在这之后再恢复本地持久化路由状态，既保留刷新恢复能力，也避免首屏完全空白
+
 ### fix：为三个 Framework7 View 显式指定初始 `url`，兼容 GitHub Pages 子路径
 - **任务**：解决部署到 `https://iiuoud.github.io/xc-wordrobe/` 后三个 View 容器为空、首页 `.page` 未注入的问题
 - **修改文件**：
