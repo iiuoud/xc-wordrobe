@@ -225,6 +225,8 @@ async function openImageEditor(file, options = {}) {
   const {
     aspectRatio = 1,
     outputWidth = 1200,
+    outputType = 'image/jpeg',
+    outputQuality = 0.86,
     title = '裁剪图片',
     batchLabel = '',
     enableBackgroundRemoval = true,
@@ -392,11 +394,11 @@ async function openImageEditor(file, options = {}) {
           rotation: state.rotation,
           offsetX: state.offsetX * (outputWidth / stageRect.width),
           offsetY: state.offsetY * (outputHeight / stageRect.height),
-          fillBackground: false,
+          fillBackground: outputType === 'image/jpeg',
         };
 
         renderEditorCanvas(exportCanvas, imageBitmap, exportState);
-        const blob = await canvasToBlob(exportCanvas, { type: 'image/png' });
+        const blob = await canvasToBlob(exportCanvas, { type: outputType, quality: outputQuality });
         const finalBlob = enableBackgroundRemoval ? await chooseImageVariant(blob) : blob;
         cleanup();
         resolve(finalBlob);

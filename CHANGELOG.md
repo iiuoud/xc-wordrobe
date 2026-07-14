@@ -574,3 +574,35 @@
   - 补回衣橱主页排序模式、展开/收起能力
   - 恢复设置页对 `outfits` 的导入处理，保证 `types + items + outfits` 的完整导入导出
   - 修正首页类型展示逻辑，预设 `上衣 / 裤子 / 鞋子` 即使件数为 0 也应显示
+
+### 2026-07-14：优化 iPhone 主屏 PWA 实际使用流畅度
+- **任务简述**：按实际 iPhone PWA 使用问题进行性能治理，降低首次安装缓存体积、启动解析压力、图片解码压力和页面重绘副作用。
+- **修改的文件**：
+  - `index.html`
+  - `app.js`
+  - `sw.js`
+  - `js/utils.js`
+  - `js/image-prep.js`
+  - `js/pages/wardrobe-main.js`
+  - `js/pages/detail.js`
+  - `js/pages/outfit-main.js`
+  - `js/pages/outfit-editor.js`
+  - `js/pages/outfit-detail.js`
+  - `js/pages/settings.js`
+- **决策原因**：
+  - 抠图模型约 56MB，不能在 Service Worker 安装阶段强制预缓存，否则 GitHub Pages 主屏 PWA 首次打开和更新会明显变慢。
+  - JSZip / Moveable 改为页面按需加载，保留 SW 预缓存以兼顾离线可用和首页解析性能。
+  - 单品裁剪默认输出 JPEG，并为新衣物/搭配保存缩略图，列表优先使用 `thumb`，减少 IndexedDB 体积增长和图片解码压力。
+  - Object URL 改为页面级作用域管理，避免一个页面重绘时回收另一个页面或 PhotoBrowser 仍在使用的图片 URL。
+  - 搭配编辑器改为按当前分类加载衣物，减少进入编辑器时一次性读取全部衣物造成的卡顿。
+  - 增加 Service Worker 更新接管提示，降低 GitHub Pages 部署后主屏 App 继续使用旧缓存的风险。
+
+### 2026-07-14：确认搭配面板使用缩略图、画布使用原图
+- **任务简述**：保留搭配选择面板使用轻量缩略图的策略，确保真正添加到搭配画布时使用单品原图。
+- **修改的文件**：
+  - `js/utils.js`
+  - `js/pages/outfit-editor.js`
+  - `CHANGELOG.md`
+- **决策原因**：
+  - 面板缩略图主要用于快速预览，允许使用 JPEG 白底来减少体积和解码成本。
+  - 搭配画布加入图层时必须使用原始 `item.image`，保证抠图 PNG 的透明背景在衣服、项链等叠放场景中不丢失。

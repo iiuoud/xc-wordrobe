@@ -25,8 +25,18 @@ const VIEW_META = {
 
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
   try {
+    let updatePromptShown = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || updatePromptShown) return;
+      updatePromptShown = true;
+      app.dialog.confirm('检测到新版本，是否立即刷新以使用最新功能？', '应用已更新', () => {
+        window.location.reload();
+      });
+    });
     const registration = await navigator.serviceWorker.register('./sw.js');
+    registration.update();
     console.log('[sw] registered:', registration.scope);
   } catch (error) {
     console.error('[sw] register failed:', error);

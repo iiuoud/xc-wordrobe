@@ -1,6 +1,6 @@
 // ===== 设置页组件 =====
 import { getAll, putAll, removeAll, putTypes } from '../db.js';
-import { estimateStorage, showToast } from '../utils.js';
+import { ensureScript, estimateStorage, showToast } from '../utils.js';
 
 function mimeTypeToExtension(mimeType, fallback = 'bin') {
   if (!mimeType) return fallback;
@@ -143,6 +143,7 @@ export default function createSettingsPage() {
         }
 
         async function doExport() {
+          await ensureScript('./lib/jszip.min.js', 'JSZip');
           const items = await getAll('items');
           const outfits = await getAll('outfits');
           const types = await getAll('types');
@@ -160,14 +161,30 @@ export default function createSettingsPage() {
               const mimeType = item.image?.type || 'image/png';
               const file = `images/${item.id}.${mimeTypeToExtension(mimeType, 'png')}`;
               zip.file(file, await item.image.arrayBuffer());
-              itemMeta.push({ id: item.id, type: item.type, createdAt: item.createdAt, file, mimeType });
+              const meta = { id: item.id, type: item.type, createdAt: item.createdAt, file, mimeType };
+              if (item.thumb) {
+                const thumbMimeType = item.thumb.type || 'image/jpeg';
+                const thumbFile = `thumbs/${item.id}.${mimeTypeToExtension(thumbMimeType, 'jpg')}`;
+                zip.file(thumbFile, await item.thumb.arrayBuffer());
+                meta.thumbFile = thumbFile;
+                meta.thumbMimeType = thumbMimeType;
+              }
+              itemMeta.push(meta);
             }
 
             for (const outfit of outfits) {
               const mimeType = outfit.image?.type || 'image/jpeg';
               const file = `images/${outfit.id}.${mimeTypeToExtension(mimeType, 'jpg')}`;
               zip.file(file, await outfit.image.arrayBuffer());
-              outfitMeta.push({ id: outfit.id, type: outfit.type, createdAt: outfit.createdAt, file, mimeType });
+              const meta = { id: outfit.id, type: outfit.type, createdAt: outfit.createdAt, file, mimeType };
+              if (outfit.thumb) {
+                const thumbMimeType = outfit.thumb.type || 'image/jpeg';
+                const thumbFile = `thumbs/${outfit.id}.${mimeTypeToExtension(thumbMimeType, 'jpg')}`;
+                zip.file(thumbFile, await outfit.thumb.arrayBuffer());
+                meta.thumbFile = thumbFile;
+                meta.thumbMimeType = thumbMimeType;
+              }
+              outfitMeta.push(meta);
             }
 
             zip.file('data.json', JSON.stringify({
@@ -227,12 +244,17 @@ export default function createSettingsPage() {
                 }
                 const file = zip.file(meta.file);
                 if (!file) continue;
-                nextItems.push({
+                const nextItem = {
                   id: meta.id,
                   type: meta.type || '',
                   createdAt: meta.createdAt || Date.now(),
                   image: new Blob([await file.async('arraybuffer')], { type: meta.mimeType || 'image/png' }),
-                });
+                };
+                const thumbFile = meta.thumbFile ? zip.file(meta.thumbFile) : null;
+                if (thumbFile) {
+                  nextItem.thumb = new Blob([await thumbFile.async('arraybuffer')], { type: meta.thumbMimeType || 'image/jpeg' });
+                }
+                nextItems.push(nextItem);
                 importedItems += 1;
               }
               if (nextItems.length) await putAll('items', nextItems);
@@ -247,12 +269,17 @@ export default function createSettingsPage() {
                 }
                 const file = zip.file(meta.file);
                 if (!file) continue;
-                nextOutfits.push({
+                const nextOutfit = {
                   id: meta.id,
                   type: meta.type || '',
                   createdAt: meta.createdAt || Date.now(),
                   image: new Blob([await file.async('arraybuffer')], { type: meta.mimeType || 'image/jpeg' }),
-                });
+                };
+                const thumbFile = meta.thumbFile ? zip.file(meta.thumbFile) : null;
+                if (thumbFile) {
+                  nextOutfit.thumb = new Blob([await thumbFile.async('arraybuffer')], { type: meta.thumbMimeType || 'image/jpeg' });
+                }
+                nextOutfits.push(nextOutfit);
                 importedOutfits += 1;
               }
               if (nextOutfits.length) await putAll('outfits', nextOutfits);
@@ -273,6 +300,7 @@ export default function createSettingsPage() {
 
         async function doImport(file) {
           try {
+            await ensureScript('./lib/jszip.min.js', 'JSZip');
             const zip = await JSZip.loadAsync(file);
             const manifest = zip.file('data.json');
             if (!manifest) {

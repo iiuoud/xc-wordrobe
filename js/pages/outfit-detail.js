@@ -1,5 +1,5 @@
 import { getOutfitsByType, removeAll, removeType } from '../db.js';
-import { createObjectURL, revokeAllObjectURLs, showToast } from '../utils.js';
+import { createObjectURLScope, showToast } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -25,6 +25,7 @@ function renderEmpty(text, actions = '') {
 
 function renderGrid(outfits, options = {}) {
   const { selectable = false, selectedItems = new Set(), clickable = false } = options;
+  const createUrl = options.createUrl || URL.createObjectURL;
   return `
     <div class="detail-grid outfit-detail-grid">
       ${outfits.map((outfit, index) => `
@@ -33,7 +34,7 @@ function renderGrid(outfits, options = {}) {
           data-id="${escapeHtml(outfit.id)}"
           data-index="${index}"
         >
-          <img src="${createObjectURL(outfit.image)}" alt="">
+          <img src="${createUrl(outfit.thumb || outfit.image)}" alt="">
           ${selectable ? `<div class="select-overlay">${selectedItems.has(outfit.id) ? '<i class="f7-icons" style="font-size:14px;">checkmark_alt</i>' : ''}</div>` : ''}
         </div>
       `).join('')}
@@ -96,6 +97,8 @@ export default function createOutfitDetailPage(routeTo) {
         let currentMode = mode;
         let outfits = [];
         let selectedItems = new Set();
+        const objectUrls = createObjectURLScope();
+        pageEl.__outfitDetailObjectUrls = objectUrls;
 
         function navigateToOutfitHome() {
           window.__wardrobeNavState?.updateActiveTab('outfit');
@@ -115,18 +118,24 @@ export default function createOutfitDetailPage(routeTo) {
 
         function openPhoto(index) {
           if (!outfits.length) return;
-          window.app.photoBrowser.create({
-            photos: outfits.map((outfit) => createObjectURL(outfit.image)),
+          const photoUrls = createObjectURLScope();
+          const photoBrowser = window.app.photoBrowser.create({
+            photos: outfits.map((outfit) => photoUrls.create(outfit.image)),
             type: 'popup',
             theme: 'dark',
-          }).open(index);
+          });
+          photoBrowser.on('closed', () => {
+            photoUrls.revokeAll();
+            photoBrowser.destroy();
+          });
+          photoBrowser.open(index);
         }
 
         function renderViewMode() {
           titleEl.textContent = `${type}${outfits.length ? ` (${outfits.length})` : ''}`;
           rightEl.innerHTML = outfits.length ? '<a class="link js-enter-outfit-edit">编辑</a>' : '';
           pageContentEl.innerHTML = outfits.length
-            ? renderGrid(outfits, { clickable: true })
+            ? renderGrid(outfits, { clickable: true, createUrl: objectUrls.create })
             : renderEmpty(
               '这个分类下还没有搭配，回到搭配首页继续新建。',
               `<div class="app-button-stack app-empty-actions">
@@ -140,7 +149,7 @@ export default function createOutfitDetailPage(routeTo) {
           rightEl.innerHTML = '<a class="link js-done-outfit-edit">完成</a>';
           pageContentEl.innerHTML = outfits.length
             ? `
-              ${renderGrid(outfits, { selectable: true, selectedItems })}
+              ${renderGrid(outfits, { selectable: true, selectedItems, createUrl: objectUrls.create })}
               <div class="detail-action-panel">
                 <div class="card app-action-card">
                   <div class="card-content card-content-padding">
@@ -161,7 +170,7 @@ export default function createOutfitDetailPage(routeTo) {
         }
 
         function render() {
-          revokeAllObjectURLs();
+          objectUrls.revokeAll();
           if (currentMode === 'edit') {
             renderEditMode();
             return;
@@ -251,9 +260,10 @@ export default function createOutfitDetailPage(routeTo) {
       },
       pageBeforeRemove(event, page) {
         page.el.removeEventListener('click', page.el.__outfitDetailClick);
-        revokeAllObjectURLs();
+        if (page.el.__outfitDetailObjectUrls) page.el.__outfitDetailObjectUrls.revokeAll();
         page.el.__outfitDetailRefresh = null;
         page.el.__outfitDetailClick = null;
+        page.el.__outfitDetailObjectUrls = null;
       },
     },
   };

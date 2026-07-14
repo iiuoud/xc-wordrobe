@@ -1,6 +1,6 @@
 // ===== 衣橱主页组件 =====
 import { getTypesByScope, getItemsByType, putTypes } from '../db.js';
-import { createObjectURL, revokeAllObjectURLs } from '../utils.js';
+import { createObjectURLScope } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -29,7 +29,7 @@ function renderEmptyState() {
   `;
 }
 
-function renderCards(types, typeItems, collapsedTypes, sortMode) {
+function renderCards(types, typeItems, collapsedTypes, sortMode, createUrl) {
   return types.map((type) => {
     const items = typeItems[type.name] || [];
     const isCollapsed = collapsedTypes.has(type.name);
@@ -38,7 +38,7 @@ function renderCards(types, typeItems, collapsedTypes, sortMode) {
         <div class="type-card-scroll" style="${isCollapsed ? 'display:none;' : ''}">
           ${items.slice(0, 20).map((item) => `
             <div class="type-card-thumb img-placeholder">
-              <img src="${createObjectURL(item.image)}" class="wardrobe-thumb" alt="">
+              <img src="${createUrl(item.thumb || item.image)}" class="wardrobe-thumb" alt="">
             </div>
           `).join('')}
         </div>
@@ -108,9 +108,11 @@ export default function createWardrobePage() {
         let allTypes = [];
         let visibleTypes = [];
         let typeItems = {};
+        const objectUrls = createObjectURLScope();
+        pageEl.__wardrobeObjectUrls = objectUrls;
 
         async function render() {
-          revokeAllObjectURLs();
+          objectUrls.revokeAll();
           allTypes = await getTypesByScope('item');
           typeItems = {};
           for (const type of allTypes) {
@@ -126,7 +128,7 @@ export default function createWardrobePage() {
           pageEl.querySelector('.js-wardrobe-navbar-right').innerHTML = sortMode
             ? '<a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">checkmark</i></a>'
             : '<a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-add-item"><i class="f7-icons">plus</i></a>';
-          contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, typeItems, collapsedTypes, sortMode) : renderEmptyState();
+          contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, typeItems, collapsedTypes, sortMode, objectUrls.create) : renderEmptyState();
         }
 
         async function moveType(typeName, direction) {
@@ -196,20 +198,15 @@ export default function createWardrobePage() {
       pageAfterIn(event, page) {
         if (page.el.__renderWardrobe) page.el.__renderWardrobe();
       },
-      pageBeforeIn(event, page) {
-        if (page.el.__renderWardrobe) page.el.__renderWardrobe();
-      },
       pageAfterBack(event, page) {
         if (page.el.__renderWardrobe) page.el.__renderWardrobe();
       },
       pageBeforeRemove(event, page) {
         page.el.removeEventListener('click', page.el.__handleWardrobeClick);
-        revokeAllObjectURLs();
+        if (page.el.__wardrobeObjectUrls) page.el.__wardrobeObjectUrls.revokeAll();
         page.el.__renderWardrobe = null;
         page.el.__handleWardrobeClick = null;
-      },
-      pageBeforeUnmount() {
-        revokeAllObjectURLs();
+        page.el.__wardrobeObjectUrls = null;
       },
     },
   };

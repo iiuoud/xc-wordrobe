@@ -19,6 +19,34 @@ async function compressImage(file) {
   return blob;
 }
 
+async function createImageThumbnail(blob, options = {}) {
+  const {
+    maxSize = 320,
+    type = 'image/jpeg',
+    quality = 0.78,
+  } = options;
+  const bitmap = await createImageBitmap(blob);
+  const ratio = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * ratio));
+  const height = Math.max(1, Math.round(bitmap.height * ratio));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (type === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close && bitmap.close();
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((nextBlob) => {
+      if (nextBlob) resolve(nextBlob);
+      else reject(new Error('thumbnail generation failed'));
+    }, type, quality);
+  });
+}
+
 // ---------- ID 生成 ----------
 function generateId() {
   return String(Date.now()) + Math.random().toString(36).slice(2, 8);
@@ -40,6 +68,23 @@ function revokeAllObjectURLs() {
   _objectURLs.length = 0;
 }
 
+function createObjectURLScope() {
+  const urls = [];
+  return {
+    create(blob) {
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      return url;
+    },
+    revokeAll() {
+      for (const url of urls) {
+        URL.revokeObjectURL(url);
+      }
+      urls.length = 0;
+    },
+  };
+}
+
 // ---------- 格式化文件大小 ----------
 function formatSize(bytes) {
   if (bytes < 1024) return bytes + ' B';
@@ -59,6 +104,39 @@ async function estimateStorage() {
     };
   }
   return null;
+}
+
+const _scriptPromises = new Map();
+
+function ensureScript(src, globalName) {
+  if (globalName && window[globalName]) return Promise.resolve(window[globalName]);
+  if (_scriptPromises.has(src)) return _scriptPromises.get(src);
+
+  const promise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[data-dynamic-src="${src}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(globalName ? window[globalName] : true), { once: true });
+      existing.addEventListener('error', reject, { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.dataset.dynamicSrc = src;
+    script.onload = () => {
+      if (globalName && !window[globalName]) {
+        reject(new Error(`${globalName} is not available after loading ${src}`));
+        return;
+      }
+      resolve(globalName ? window[globalName] : true);
+    };
+    script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+    document.head.appendChild(script);
+  });
+
+  _scriptPromises.set(src, promise);
+  return promise;
 }
 
 // ---------- 统一 Toast ----------
@@ -93,9 +171,12 @@ function showToast(text, options = {}) {
 
 export {
   compressImage,
+  createImageThumbnail,
   generateId,
   createObjectURL,
+  createObjectURLScope,
   revokeAllObjectURLs,
+  ensureScript,
   formatSize,
   estimateStorage,
   showToast,

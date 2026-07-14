@@ -1,6 +1,6 @@
 // ===== 详情页组件 =====
 import { put, removeAll, getTypesByScope, getItemsByType, getType, putType, removeType } from '../db.js';
-import { generateId, createObjectURL, revokeAllObjectURLs, showToast } from '../utils.js';
+import { createImageThumbnail, createObjectURLScope, generateId, showToast } from '../utils.js';
 import { prepareImages } from '../image-prep.js';
 
 function escapeHtml(value) {
@@ -27,6 +27,7 @@ function renderEmpty(icon, text, actions = '') {
 
 function renderItemsGrid(items, options = {}) {
   const { selectable = false, selectedItems = new Set(), clickable = false } = options;
+  const createUrl = options.createUrl || URL.createObjectURL;
   return `
     <div class="detail-grid">
       ${items.map((item, index) => `
@@ -35,7 +36,7 @@ function renderItemsGrid(items, options = {}) {
           data-id="${escapeHtml(item.id)}"
           data-index="${index}"
         >
-          <img src="${createObjectURL(item.image)}" alt="">
+          <img src="${createUrl(item.thumb || item.image)}" alt="">
           ${selectable ? `<div class="select-overlay">${selectedItems.has(item.id) ? '<i class="f7-icons" style="font-size:14px;">checkmark_alt</i>' : ''}</div>` : ''}
         </div>
       `).join('')}
@@ -102,6 +103,8 @@ export default function createDetailPage(routeTo) {
         let items = [];
         let types = [];
         let selectedItems = new Set();
+        const objectUrls = createObjectURLScope();
+        pageEl.__detailObjectUrls = objectUrls;
 
         function navigateToWardrobeHome() {
           window.__wardrobeNavState?.updateActiveTab('wardrobe');
@@ -178,6 +181,7 @@ export default function createDetailPage(routeTo) {
                 type: currentType,
                 createdAt: Date.now(),
                 image: blob,
+                thumb: await createImageThumbnail(blob),
               });
             }
           } finally {
@@ -191,11 +195,17 @@ export default function createDetailPage(routeTo) {
 
         function openPhoto(index) {
           if (!items.length) return;
-          window.app.photoBrowser.create({
-            photos: items.map((item) => createObjectURL(item.image)),
+          const photoUrls = createObjectURLScope();
+          const photoBrowser = window.app.photoBrowser.create({
+            photos: items.map((item) => photoUrls.create(item.image)),
             type: 'popup',
             theme: 'dark',
-          }).open(index);
+          });
+          photoBrowser.on('closed', () => {
+            photoUrls.revokeAll();
+            photoBrowser.destroy();
+          });
+          photoBrowser.open(index);
         }
 
         function renderAddTypeSelector() {
@@ -240,7 +250,7 @@ export default function createDetailPage(routeTo) {
           titleEl.textContent = `${currentType || ''}${items.length ? ` (${items.length})` : ''}`;
           rightEl.innerHTML = '';
           pageContentEl.innerHTML = `
-            ${items.length > 0 ? renderItemsGrid(items) : renderEmpty('camera', '暂无衣服<br>点击下方按钮开始添加')}
+            ${items.length > 0 ? renderItemsGrid(items, { createUrl: objectUrls.create }) : renderEmpty('camera', '暂无衣服<br>点击下方按钮开始添加')}
             <div class="detail-action-panel">
               <div class="card app-action-card">
                 <div class="card-content card-content-padding">
@@ -258,7 +268,7 @@ export default function createDetailPage(routeTo) {
           titleEl.textContent = `${currentType}${items.length ? ` (${items.length})` : ''}`;
           rightEl.innerHTML = '<a class="link js-enter-edit">编辑</a>';
           pageContentEl.innerHTML = items.length > 0
-            ? renderItemsGrid(items, { clickable: true })
+            ? renderItemsGrid(items, { clickable: true, createUrl: objectUrls.create })
             : renderEmpty(
               'photo',
               '当前分类还没有衣服<br>点右上角「编辑」继续添加',
@@ -285,7 +295,7 @@ export default function createDetailPage(routeTo) {
                 </li>
               </ul>
             </div>
-            ${items.length > 0 ? renderItemsGrid(items, { selectable: true, selectedItems }) : renderEmpty('photo', '暂无衣服')}
+            ${items.length > 0 ? renderItemsGrid(items, { selectable: true, selectedItems, createUrl: objectUrls.create }) : renderEmpty('photo', '暂无衣服')}
             <div class="detail-action-panel">
               <div class="card app-action-card">
                 <div class="card-content card-content-padding">
@@ -302,7 +312,7 @@ export default function createDetailPage(routeTo) {
         }
 
         function render() {
-          revokeAllObjectURLs();
+          objectUrls.revokeAll();
           if (mode === 'add' && addStep === 0) {
             renderAddTypeSelector();
             return;
@@ -448,10 +458,11 @@ export default function createDetailPage(routeTo) {
         if (photoInput && pageEl.__detailPhotoChange) {
           photoInput.removeEventListener('change', pageEl.__detailPhotoChange);
         }
-        revokeAllObjectURLs();
+        if (pageEl.__detailObjectUrls) pageEl.__detailObjectUrls.revokeAll();
         pageEl.__detailClickHandler = null;
         pageEl.__detailPhotoChange = null;
         pageEl.__detailRefresh = null;
+        pageEl.__detailObjectUrls = null;
       },
     },
   };

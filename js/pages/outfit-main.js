@@ -1,5 +1,5 @@
 import { getTypesByScope, getOutfitsByType, putTypes } from '../db.js';
-import { createObjectURL, revokeAllObjectURLs } from '../utils.js';
+import { createObjectURLScope } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -28,7 +28,7 @@ function renderEmptyState() {
   `;
 }
 
-function renderCards(types, outfitMap, collapsedTypes, sortMode) {
+function renderCards(types, outfitMap, collapsedTypes, sortMode, createUrl) {
   return types.map((type) => {
     const outfits = outfitMap[type.name] || [];
     const isCollapsed = collapsedTypes.has(type.name);
@@ -37,7 +37,7 @@ function renderCards(types, outfitMap, collapsedTypes, sortMode) {
         <div class="outfit-card-scroll" style="${isCollapsed ? 'display:none;' : ''}">
           ${outfits.slice(0, 12).map((outfit) => `
             <div class="outfit-card-thumb img-placeholder">
-              <img src="${createObjectURL(outfit.image)}" class="outfit-thumb" alt="">
+              <img src="${createUrl(outfit.thumb || outfit.image)}" class="outfit-thumb" alt="">
             </div>
           `).join('')}
         </div>
@@ -106,9 +106,11 @@ export default function createOutfitMainPage() {
         const collapsedTypes = new Set();
         let visibleTypes = [];
         let outfitMap = {};
+        const objectUrls = createObjectURLScope();
+        pageEl.__outfitMainObjectUrls = objectUrls;
 
         async function render() {
-          revokeAllObjectURLs();
+          objectUrls.revokeAll();
           const allTypes = await getTypesByScope('outfit');
           outfitMap = {};
           for (const type of allTypes) {
@@ -124,7 +126,7 @@ export default function createOutfitMainPage() {
           pageEl.querySelector('.js-outfit-navbar-right').innerHTML = sortMode
             ? '<a class="link navbar-action-link js-toggle-outfit-sort"><i class="f7-icons">checkmark</i></a>'
             : '<a class="link navbar-action-link js-toggle-outfit-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-create-outfit"><i class="f7-icons">plus</i></a>';
-          contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, outfitMap, collapsedTypes, sortMode) : renderEmptyState();
+          contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, outfitMap, collapsedTypes, sortMode, objectUrls.create) : renderEmptyState();
         }
 
         async function moveType(typeName, direction) {
@@ -193,21 +195,16 @@ export default function createOutfitMainPage() {
       pageAfterIn(event, page) {
         if (page.el.__renderOutfitMain) page.el.__renderOutfitMain();
       },
-      pageBeforeIn(event, page) {
-        if (page.el.__renderOutfitMain) page.el.__renderOutfitMain();
-      },
       pageAfterBack(event, page) {
         if (page.el.__renderOutfitMain) page.el.__renderOutfitMain();
       },
       pageBeforeRemove(event, page) {
         page.el.__outfitMainDestroyed = true;
         page.el.removeEventListener('click', page.el.__handleOutfitMainClick);
-        revokeAllObjectURLs();
+        if (page.el.__outfitMainObjectUrls) page.el.__outfitMainObjectUrls.revokeAll();
         page.el.__renderOutfitMain = null;
         page.el.__handleOutfitMainClick = null;
-      },
-      pageBeforeUnmount() {
-        revokeAllObjectURLs();
+        page.el.__outfitMainObjectUrls = null;
       },
     },
   };

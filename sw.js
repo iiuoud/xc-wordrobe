@@ -1,5 +1,5 @@
 // ===== Service Worker：缓存资源实现离线 =====
-const CACHE = 'wardrobe-v15';
+const CACHE = 'wardrobe-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -8,8 +8,6 @@ const ASSETS = [
   './icon.jpg',
   './lib/jszip.min.js',
   './lib/moveable.min.js',
-  './lib/background-removal/index.mjs',
-  './lib/background-removal-data/resources.json',
   './lib/onnxruntime/ort.all.min.mjs',
   './lib/onnxruntime/ort.webgpu.min.mjs',
   './lib/framework7/framework7-bundle.js',
@@ -31,30 +29,11 @@ const ASSETS = [
   './js/pages/settings.js',
 ];
 
-const MODEL_RESOURCE_MANIFESTS = [
-  './lib/background-removal-data/resources.json',
-];
-
-async function cacheModelChunks(cache) {
-  for (const manifestPath of MODEL_RESOURCE_MANIFESTS) {
-    const response = await fetch(manifestPath);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch model manifest: ${manifestPath}`);
-    }
-    const manifest = await response.json();
-    const chunkPaths = Array.from(new Set(
-      Object.values(manifest).flatMap((entry) => entry.chunks.map((chunk) => `./lib/background-removal-data/${chunk.name}`))
-    ));
-    await cache.addAll(chunkPaths);
-  }
-}
-
 self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(ASSETS);
-      await cacheModelChunks(cache);
       await self.skipWaiting();
     })()
   );

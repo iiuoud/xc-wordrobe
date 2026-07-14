@@ -1,5 +1,5 @@
 import { getItemsByType, getTypesByScope, getType, put, putType } from '../db.js';
-import { createObjectURL, generateId, revokeAllObjectURLs, showToast } from '../utils.js';
+import { createImageThumbnail, createObjectURLScope, ensureScript, generateId, showToast } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -86,6 +86,8 @@ export default function createOutfitEditorPage() {
         let selectedLayerId = null;
         let sheetExpanded = false;
         let moveable = null;
+        const objectUrls = createObjectURLScope();
+        pageEl.__outfitEditorObjectUrls = objectUrls;
 
         function navigateToOutfitHome() {
           window.__wardrobeNavState?.updateActiveTab('outfit');
@@ -96,12 +98,15 @@ export default function createOutfitEditorPage() {
         async function loadData() {
           itemTypes = await getTypesByScope('item');
           panelType = itemTypes[0]?.name || '';
-          for (const type of itemTypes) {
-            const items = await getItemsByType(type.name);
-            itemsByType[type.name] = items;
-            for (const item of items) {
-              if (!itemUrlMap.has(item.id)) itemUrlMap.set(item.id, createObjectURL(item.image));
-            }
+          await loadItemsForType(panelType);
+        }
+
+        async function loadItemsForType(typeName) {
+          if (!typeName || itemsByType[typeName]) return;
+          const items = await getItemsByType(typeName);
+          itemsByType[typeName] = items;
+          for (const item of items) {
+            if (!itemUrlMap.has(item.id)) itemUrlMap.set(item.id, objectUrls.create(item.thumb || item.image));
           }
         }
 
@@ -202,7 +207,7 @@ export default function createOutfitEditorPage() {
           layers.push({
             id: layerId,
             itemId,
-            url: itemUrlMap.get(itemId),
+            url: objectUrls.create(item.image),
             width: size,
             height: size,
           });
@@ -291,6 +296,7 @@ export default function createOutfitEditorPage() {
               type: nextType,
               createdAt: Date.now(),
               image: blob,
+              thumb: await createImageThumbnail(blob),
             });
             showToast('搭配已保存');
             navigateToOutfitHome();
@@ -400,7 +406,7 @@ export default function createOutfitEditorPage() {
           pageEl.__outfitMoveable = moveable;
         }
 
-        function handleClick(clickEvent) {
+        async function handleClick(clickEvent) {
           if (clickEvent.target.closest('.js-back-outfit')) {
             clickEvent.preventDefault();
             navigateToOutfitHome();
@@ -419,6 +425,7 @@ export default function createOutfitEditorPage() {
           const typeChip = clickEvent.target.closest('.js-switch-outfit-type');
           if (typeChip) {
             panelType = typeChip.dataset.type;
+            await loadItemsForType(panelType);
             renderPanel();
             return;
           }
@@ -451,7 +458,10 @@ export default function createOutfitEditorPage() {
         pageEl.__outfitEditorClick = handleClick;
         pageEl.addEventListener('click', handleClick);
 
-        await loadData();
+        await Promise.all([
+          loadData(),
+          ensureScript('./lib/moveable.min.js', 'Moveable'),
+        ]);
         renderAll();
         setupMoveable();
       },
@@ -462,9 +472,10 @@ export default function createOutfitEditorPage() {
         if (page.el.__outfitMoveable) {
           page.el.__outfitMoveable.destroy();
         }
-        revokeAllObjectURLs();
+        if (page.el.__outfitEditorObjectUrls) page.el.__outfitEditorObjectUrls.revokeAll();
         page.el.__outfitEditorClick = null;
         page.el.__outfitMoveable = null;
+        page.el.__outfitEditorObjectUrls = null;
       },
     },
   };
