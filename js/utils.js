@@ -139,6 +139,18 @@ function ensureScript(src, globalName) {
   return promise;
 }
 
+// ---------- 数据变更通知 ----------
+const DATA_CHANGED_EVENT = 'wardrobe:data-changed';
+
+function notifyDataChanged(detail = {}) {
+  window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT, { detail }));
+}
+
+function onDataChanged(handler) {
+  window.addEventListener(DATA_CHANGED_EVENT, handler);
+  return () => window.removeEventListener(DATA_CHANGED_EVENT, handler);
+}
+
 // ---------- 统一 Toast ----------
 let _activeToast = null;
 
@@ -177,6 +189,8 @@ export {
   createObjectURLScope,
   revokeAllObjectURLs,
   ensureScript,
+  notifyDataChanged,
+  onDataChanged,
   formatSize,
   estimateStorage,
   showToast,

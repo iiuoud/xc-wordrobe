@@ -1,5 +1,5 @@
 import { getItemsByType, getTypesByScope, getType, put, putType } from '../db.js';
-import { createImageThumbnail, createObjectURLScope, ensureScript, generateId, showToast } from '../utils.js';
+import { createImageThumbnail, createObjectURLScope, ensureScript, generateId, notifyDataChanged, showToast } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -242,6 +242,7 @@ export default function createOutfitEditorPage() {
             scope: 'outfit',
             sortOrder: outfitTypes.length + 1,
           });
+          notifyDataChanged({ scope: 'outfit', source: 'type-create' });
           return true;
         }
 
@@ -298,6 +299,7 @@ export default function createOutfitEditorPage() {
               image: blob,
               thumb: await createImageThumbnail(blob),
             });
+            notifyDataChanged({ scope: 'outfit', source: 'outfit-create' });
             showToast('搭配已保存');
             navigateToOutfitHome();
           } catch (saveError) {

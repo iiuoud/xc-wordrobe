@@ -1,6 +1,6 @@
 // ===== 设置页组件 =====
 import { getAll, putAll, removeAll, putTypes } from '../db.js';
-import { ensureScript, estimateStorage, showToast } from '../utils.js';
+import { ensureScript, estimateStorage, notifyDataChanged, showToast } from '../utils.js';
 
 function mimeTypeToExtension(mimeType, fallback = 'bin') {
   if (!mimeType) return fallback;
@@ -39,21 +39,22 @@ async function saveBlobToDisk(blob, filename) {
 
 function renderStats(stats) {
   const rows = [
-    ['衣服件数', `${stats.items} 件`],
-    ['搭配套数', `${stats.outfits} 套`],
-    ['分类数量', `${stats.types} 个`],
+    ['衣服件数', `${stats.items} 件`, 'tray_full'],
+    ['搭配套数', `${stats.outfits} 套`, 'square_on_square'],
+    ['衣服分类', `${stats.itemTypes} 个`, 'tag'],
+    ['搭配分类', `${stats.outfitTypes} 个`, 'tag'],
   ];
-  if (stats.storage) rows.push(['已用存储', stats.storage.usageFormatted]);
+  if (stats.storage) rows.push(['已用存储', stats.storage.usageFormatted, 'gearshape']);
 
   return `
     <div class="app-section">
       <div class="block-title">数据统计</div>
       <div class="list inset list-strong-ios list-dividers-ios media-list app-settings-list">
         <ul>
-          ${rows.map(([label, value], index) => `
+          ${rows.map(([label, value, icon]) => `
             <li>
               <div class="item-content">
-                <div class="item-media"><i class="f7-icons color-blue">${index === 0 ? 'tray_full' : index === 1 ? 'square_on_square' : index === 2 ? 'tag' : 'gearshape'}</i></div>
+                <div class="item-media"><i class="f7-icons color-blue">${icon}</i></div>
                 <div class="item-inner">
                   <div class="item-title">${label}</div>
                   <div class="item-after">${value}</div>
@@ -137,7 +138,8 @@ export default function createSettingsPage() {
           pageContentEl.innerHTML = renderStats({
             items: items.length,
             outfits: outfits.length,
-            types: types.length,
+            itemTypes: types.filter((type) => type.scope === 'item').length,
+            outfitTypes: types.filter((type) => type.scope === 'outfit').length,
             storage,
           });
         }
@@ -288,6 +290,7 @@ export default function createSettingsPage() {
             let message = `已导入 ${importedItems} 件新衣服，${importedOutfits} 套新搭配`;
             if (skipped) message += `（${skipped} 条已跳过）`;
             if (!importedItems && !importedOutfits && mode === 'merge') message = '所有数据已存在';
+            notifyDataChanged({ scope: 'all', source: 'import' });
             showToast(message, { closeTimeout: 2600 });
             loadStats();
           } catch (error) {

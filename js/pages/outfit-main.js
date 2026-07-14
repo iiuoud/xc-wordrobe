@@ -1,5 +1,5 @@
 import { getTypesByScope, getOutfitsByType, putTypes } from '../db.js';
-import { createObjectURLScope } from '../utils.js';
+import { createObjectURLScope, onDataChanged } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -86,6 +86,7 @@ export default function createOutfitMainPage() {
           <div class="navbar-inner">
             <div class="title">搭配</div>
             <div class="right js-outfit-navbar-right">
+              <a class="link js-refresh-outfits"><i class="f7-icons">arrow_clockwise</i></a>
               <a class="link js-toggle-outfit-sort"><i class="f7-icons">arrow_up_arrow_down</i></a>
               <a class="link js-create-outfit"><i class="f7-icons">plus</i></a>
             </div>
@@ -125,7 +126,7 @@ export default function createOutfitMainPage() {
           pageEl.querySelector('.title').textContent = sortMode ? '排序' : '搭配';
           pageEl.querySelector('.js-outfit-navbar-right').innerHTML = sortMode
             ? '<a class="link navbar-action-link js-toggle-outfit-sort"><i class="f7-icons">checkmark</i></a>'
-            : '<a class="link navbar-action-link js-toggle-outfit-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-create-outfit"><i class="f7-icons">plus</i></a>';
+            : '<a class="link navbar-action-link js-refresh-outfits"><i class="f7-icons">arrow_clockwise</i></a><a class="link navbar-action-link js-toggle-outfit-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-create-outfit"><i class="f7-icons">plus</i></a>';
           contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, outfitMap, collapsedTypes, sortMode, objectUrls.create) : renderEmptyState();
         }
 
@@ -150,6 +151,11 @@ export default function createOutfitMainPage() {
         async function handleClick(clickEvent) {
           if (clickEvent.target.closest('.js-create-outfit')) {
             router.navigate('/editor/');
+            return;
+          }
+
+          if (clickEvent.target.closest('.js-refresh-outfits')) {
+            await render();
             return;
           }
 
@@ -189,6 +195,10 @@ export default function createOutfitMainPage() {
 
         pageEl.__renderOutfitMain = render;
         pageEl.__handleOutfitMainClick = handleClick;
+        pageEl.__removeOutfitDataChanged = onDataChanged((dataEvent) => {
+          const scope = dataEvent.detail?.scope;
+          if (!scope || scope === 'outfit' || scope === 'all') render();
+        });
         pageEl.addEventListener('click', handleClick);
         render();
       },
@@ -201,9 +211,11 @@ export default function createOutfitMainPage() {
       pageBeforeRemove(event, page) {
         page.el.__outfitMainDestroyed = true;
         page.el.removeEventListener('click', page.el.__handleOutfitMainClick);
+        if (page.el.__removeOutfitDataChanged) page.el.__removeOutfitDataChanged();
         if (page.el.__outfitMainObjectUrls) page.el.__outfitMainObjectUrls.revokeAll();
         page.el.__renderOutfitMain = null;
         page.el.__handleOutfitMainClick = null;
+        page.el.__removeOutfitDataChanged = null;
         page.el.__outfitMainObjectUrls = null;
       },
     },

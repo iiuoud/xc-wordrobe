@@ -1,6 +1,6 @@
 // ===== 衣橱主页组件 =====
 import { getTypesByScope, getItemsByType, putTypes } from '../db.js';
-import { createObjectURLScope } from '../utils.js';
+import { createObjectURLScope, onDataChanged } from '../utils.js';
 
 function escapeHtml(value) {
   return String(value)
@@ -87,6 +87,7 @@ export default function createWardrobePage() {
           <div class="navbar-inner">
             <div class="title">衣橱</div>
             <div class="right js-wardrobe-navbar-right">
+              <a class="link js-refresh-wardrobe"><i class="f7-icons">arrow_clockwise</i></a>
               <a class="link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a>
               <a class="link js-add-item"><i class="f7-icons">plus</i></a>
             </div>
@@ -127,7 +128,7 @@ export default function createWardrobePage() {
           pageEl.querySelector('.title').textContent = sortMode ? '排序' : '衣橱';
           pageEl.querySelector('.js-wardrobe-navbar-right').innerHTML = sortMode
             ? '<a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">checkmark</i></a>'
-            : '<a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-add-item"><i class="f7-icons">plus</i></a>';
+            : '<a class="link navbar-action-link js-refresh-wardrobe"><i class="f7-icons">arrow_clockwise</i></a><a class="link navbar-action-link js-toggle-sort"><i class="f7-icons">arrow_up_arrow_down</i></a><a class="link navbar-action-link js-add-item"><i class="f7-icons">plus</i></a>';
           contentEl.innerHTML = visibleTypes.length ? renderCards(visibleTypes, typeItems, collapsedTypes, sortMode, objectUrls.create) : renderEmptyState();
         }
 
@@ -153,6 +154,11 @@ export default function createWardrobePage() {
           const addTrigger = event.target.closest('.js-add-item');
           if (addTrigger) {
             router.navigate('/detail/_/add/');
+            return;
+          }
+
+          if (event.target.closest('.js-refresh-wardrobe')) {
+            await render();
             return;
           }
 
@@ -192,6 +198,10 @@ export default function createWardrobePage() {
 
         pageEl.__renderWardrobe = render;
         pageEl.__handleWardrobeClick = handleClick;
+        pageEl.__removeWardrobeDataChanged = onDataChanged((dataEvent) => {
+          const scope = dataEvent.detail?.scope;
+          if (!scope || scope === 'item' || scope === 'all') render();
+        });
         pageEl.addEventListener('click', handleClick);
         render();
       },
@@ -203,9 +213,11 @@ export default function createWardrobePage() {
       },
       pageBeforeRemove(event, page) {
         page.el.removeEventListener('click', page.el.__handleWardrobeClick);
+        if (page.el.__removeWardrobeDataChanged) page.el.__removeWardrobeDataChanged();
         if (page.el.__wardrobeObjectUrls) page.el.__wardrobeObjectUrls.revokeAll();
         page.el.__renderWardrobe = null;
         page.el.__handleWardrobeClick = null;
+        page.el.__removeWardrobeDataChanged = null;
         page.el.__wardrobeObjectUrls = null;
       },
     },

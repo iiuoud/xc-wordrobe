@@ -1,5 +1,25 @@
 # 衣橱 App 变更日志
 
+## 2026-07-14
+
+- **任务简述**：将设置页“分类数量”拆分为“衣服分类”和“搭配分类”分别展示。
+- **修改的文件**：
+  - `js/pages/settings.js`
+  - `sw.js`
+- **决策原因**：原统计直接显示 `types` 总数，实际包含衣服分类与搭配分类，容易被理解成单一业务分类；拆分后能明确两类数据来源，同时递增 Service Worker 缓存版本，确保 GitHub Pages / 主屏 PWA 更新后加载新统计文案。
+
+- **任务简述**：修复导入、删除、新增、重命名后首页列表不及时刷新的问题，并为衣橱/搭配首页增加手动刷新入口。
+- **修改的文件**：
+  - `js/utils.js`
+  - `js/pages/wardrobe-main.js`
+  - `js/pages/outfit-main.js`
+  - `js/pages/detail.js`
+  - `js/pages/outfit-detail.js`
+  - `js/pages/outfit-editor.js`
+  - `js/pages/settings.js`
+  - `sw.js`
+- **决策原因**：保留详情页原有固定返回逻辑，不再通过修改路由栈解决刷新；改为在数据写入成功后广播数据变更事件，由已挂载首页主动重读 IndexedDB，同时递增 Service Worker 缓存版本，确保 GitHub Pages / 主屏 PWA 能接管新脚本。
+
 ## 2026-07-09
 
 ### chore：应用图标切换为 `icon.jpg`

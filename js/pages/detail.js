@@ -1,6 +1,6 @@
 // ===== 详情页组件 =====
 import { put, removeAll, getTypesByScope, getItemsByType, getType, putType, removeType } from '../db.js';
-import { createImageThumbnail, createObjectURLScope, generateId, showToast } from '../utils.js';
+import { createImageThumbnail, createObjectURLScope, generateId, notifyDataChanged, showToast } from '../utils.js';
 import { prepareImages } from '../image-prep.js';
 
 function escapeHtml(value) {
@@ -155,11 +155,13 @@ export default function createDetailPage(routeTo) {
           }
           currentType = newName;
           await refreshCurrentItems();
+          notifyDataChanged({ scope: 'item', source: 'type-rename' });
         }
 
         async function deleteCurrentType() {
           if (!currentType) return;
           await removeType('item', currentType);
+          notifyDataChanged({ scope: 'item', source: 'type-delete' });
           showToast('分类已删除');
           navigateToWardrobeHome();
         }
@@ -188,6 +190,7 @@ export default function createDetailPage(routeTo) {
             window.app.preloader.hide();
           }
 
+          notifyDataChanged({ scope: 'item', source: 'items-add' });
           showToast(`已添加 ${preparedImages.length} 张`);
           await refreshCurrentItems();
           render();
@@ -357,6 +360,7 @@ export default function createDetailPage(routeTo) {
                 return;
               }
               await putType({ name: nextName, scope: 'item', sortOrder: types.length + 1 });
+              notifyDataChanged({ scope: 'item', source: 'type-create' });
               await loadTypes();
               currentType = nextName;
               addStep = 1;
@@ -413,6 +417,7 @@ export default function createDetailPage(routeTo) {
             if (selectedItems.size === 0) return;
             window.app.dialog.confirm(`确定删除 ${selectedItems.size} 件？不可撤销。`, '确认删除', async () => {
               await removeAll('items', Array.from(selectedItems));
+              notifyDataChanged({ scope: 'item', source: 'items-delete' });
               showToast('已删除');
               await refreshCurrentItems();
               render();

@@ -1,5 +1,5 @@
 // ===== Service Worker：缓存资源实现离线 =====
-const CACHE = 'wardrobe-v16';
+const CACHE = 'wardrobe-v18';
 const ASSETS = [
   './',
   './index.html',
